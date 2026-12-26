@@ -1,0 +1,58 @@
+package dev.cursedarts.technique;
+
+import dev.cursedarts.core.*;
+import dev.cursedarts.entity.InfusedBlockEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+
+public final class MobAbilities {
+    /** Один раз на моба решает, есть ли у него техника или усиление. */
+    public static void roll(Mob mob) {
+        if (!(mob instanceof Enemy) || !mob.canChangeDimensions()) return; // боссов не трогаем
+        CEData data = CEData.of(mob);
+        if (data.flag("rolled")) return;
+        data.setFlag("rolled", true);
+        float r = mob.getRandom().nextFloat();
+        if (r < CEConfig.MOB_TECHNIQUE_CHANCE.get()) data.setTechnique("clapshift");
+        else if (r < CEConfig.MOB_TECHNIQUE_CHANCE.get() + CEConfig.MOB_REINFORCE_CHANCE.get()) data.setFlag("reinforced", true);
+    }
+
+    public static void tick(Mob mob) {
+        CEData data = CEData.of(mob);
+        String id = data.technique();
+        boolean reinforced = data.flag("reinforced") || !id.isEmpty();
+        if (!reinforced) return;
+        ServerLevel level = (ServerLevel) mob.level();
+        long now = level.getGameTime();
+
+        if (now % 4 == 0) {
+            Effects.burst(level, ModContent.CE_FLAME.get(), mob.position().add(0, mob.getBbHeight() * 0.5, 0),
+                    2, mob.getBbWidth() * 0.4, 0.01);
+        }
+        LivingEntity target = mob.getTarget();
+        if (target == null || !target.isAlive()) return;
+
+        // перед ударом моб вливает CE в руку
+        if (data.charge(BodyPart.RIGHT_ARM) == 0 && now >= data.getLong("reinforceAt") && mob.distanceTo(target) < 5) {
+            data.setCharge(BodyPart.RIGHT_ARM, 50);
+            data.setInvestedAt(BodyPart.RIGHT_ARM, now);
+            data.setLong("reinforceAt", now + 80);
+        }
+
+        long followAt = data.getLong("followAt");
+        if (followAt != 0 && now >= followAt) {
+            data.setLong("followAt", 0);
+            if (level.getEntity(data.getInt("followBlock")) instanceof InfusedBlockEntity block && !id.isEmpty()) {
+                Clapshift.swap(mob, block);
+            }
+        }
+
+        Technique technique = Techniques.get(id);
+        if (technique == null || now < data.getLong("cooldown")) return;
+        if (mob.distanceTo(target) > 20 || !mob.hasLineOfSight(target)) return;
+        data.setLong("cooldown", now + 100 + mob.getRandom().nextInt(80));
+        technique.useByMob(mob, target);
+    }
+}

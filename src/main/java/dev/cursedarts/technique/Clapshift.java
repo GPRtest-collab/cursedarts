@@ -1,0 +1,160 @@
+package dev.cursedarts.technique;
+
+import dev.cursedarts.core.*;
+import dev.cursedarts.entity.InfusedBlockEntity;
+import dev.cursedarts.net.Net;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/** Перехлоп: хлопок меняет местами носителей проклятой энергии. */
+public class Clapshift implements Technique {
+    private static final double RANGE = 32;
+    private static final float ARM_COST = 15;
+
+    @Override
+    public String id() { return "clapshift"; }
+
+    public static boolean hasCursedEnergy(Entity e) {
+        if (e instanceof InfusedBlockEntity) return true;
+        if (e instanceof EnderDragon || !(e instanceof LivingEntity living) || !living.isAlive()) return false;
+        return e instanceof Player || e instanceof Enemy || !CEData.of(living).technique().isEmpty();
+    }
+
+    /** Цель, ближайшая к перекрестию, в пределах узкого конуса и прямой видимости. */
+    private static Entity aim(ServerPlayer player, int exclude) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Entity best = null;
+        double bestScore = 0.97;
+        for (Entity e : player.level().getEntities(player, player.getBoundingBox().inflate(RANGE), Clapshift::hasCursedEnergy)) {
+            if (e.getId() == exclude || e.isSpectator()) continue;
+            Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
+            double dist = to.length();
+            if (dist > RANGE) continue;
+            double score = to.scale(1 / dist).dot(look);
+            boolean visible = e instanceof LivingEntity l ? player.hasLineOfSight(l) : true;
+            if (score > bestScore && visible) {
+                best = e;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    @Override
+    public void use(ServerPlayer player, boolean sneaking) {
+        CEData data = CEData.of(player);
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        if (now < data.getLong("cooldown")) return;
+        if (data.holdingBlock()) { message(player, "hands_busy"); return; }
+        if (data.charge(BodyPart.RIGHT_ARM) < ARM_COST || data.charge(BodyPart.LEFT_ARM) < ARM_COST) {
+            message(player, "need_both_arms");
+            return;
+        }
+
+        clap(player);
+        data.setLong("cooldown", now + 20);
+
+        Entity first = null;
+        if (now < data.getLong("markUntil")) first = level.getEntity(data.getInt("mark"));
+        Entity target = aim(player, first == null ? -1 : first.getId());
+        if (target == null) return; // ложный хлопок: заряд остаётся
+
+        if (sneaking && first == null) {
+            data.setInt("mark", target.getId());
+            data.setLong("markUntil", now + 100);
+            Effects.burst(level, ModContent.CE_SPARK.get(), target.getBoundingBox().getCenter(), 20, 0.4, 0.05);
+            message(player, "marked");
+            return;
+        }
+        Entity a = first != null && hasCursedEnergy(first) && first.distanceTo(player) <= RANGE ? first : player;
+        if (swap(a, target)) {
+            data.setLong("markUntil", 0);
+            data.setCharge(BodyPart.RIGHT_ARM, data.charge(BodyPart.RIGHT_ARM) - ARM_COST);
+            data.setCharge(BodyPart.LEFT_ARM, data.charge(BodyPart.LEFT_ARM) - ARM_COST);
+        } else {
+            message(player, "no_room");
+        }
+    }
+
+    @Override
+    public void useByMob(Mob mob, LivingEntity target) {
+        ServerLevel level = (ServerLevel) mob.level();
+        float roll = mob.getRandom().nextFloat();
+        if (roll < 0.4F && BlockThrow.mobThrow(mob, target)) return;
+        clap(mob);
+        if (roll < 0.7F) {
+            // подтащить цель к другому монстру
+            for (Mob ally : level.getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(16),
+                    m -> m != mob && m != target && m.isAlive() && m instanceof Enemy)) {
+                if (ally.distanceTo(target) > 4 && swap(target, ally)) return;
+            }
+        }
+        swap(mob, target);
+    }
+
+    private static void clap(LivingEntity who) {
+        Net.animate(who, "clap");
+        Effects.sound(who, SoundEvents.PLAYER_ATTACK_STRONG, 2.0F, 1.9F);
+        Vec3 hands = who.getEyePosition().add(who.getLookAngle().scale(0.6)).add(0, -0.35, 0);
+        Effects.ring((ServerLevel) who.level(), ModContent.CE_SPARK.get(), hands, who.getLookAngle(), 0.15);
+    }
+
+    /** Ищет чуть выше точки свободное место под хитбокс сущности. */
+    private static Vec3 freeSpot(Entity e, Vec3 at) {
+        for (double dy = 0; dy <= 2.0; dy += 0.25) {
+            Vec3 p = at.add(0, dy, 0);
+            if (e.level().noCollision(e, e.getDimensions(e.getPose()).makeBoundingBox(p))) return p;
+        }
+        return null;
+    }
+
+    public static boolean swap(Entity a, Entity b) {
+        if (a == b || a.level() != b.level()) return false;
+        Vec3 toA = freeSpot(a, b.position());
+        Vec3 toB = freeSpot(b, a.position());
+        if (toA == null || toB == null) return false;
+        ServerLevel level = (ServerLevel) a.level();
+        Vec3 velA = a.getDeltaMovement();
+        Vec3 velB = b.getDeltaMovement();
+        // игрок забирает позицию блока, но не его скорость; блок сохраняет свою скорость
+        boolean projectile = a instanceof InfusedBlockEntity || b instanceof InfusedBlockEntity;
+        puff(level, a);
+        puff(level, b);
+        move(a, toA, projectile ? velA : velB);
+        move(b, toB, projectile ? velB : velA);
+        puff(level, a);
+        puff(level, b);
+        level.playSound(null, toA.x, toA.y, toA.z, SoundEvents.ENDERMAN_TELEPORT, a.getSoundSource(), 0.7F, 1.7F);
+        level.playSound(null, toB.x, toB.y, toB.z, SoundEvents.ENDERMAN_TELEPORT, b.getSoundSource(), 0.7F, 1.7F);
+        return true;
+    }
+
+    private static void move(Entity e, Vec3 to, Vec3 velocity) {
+        if (e.isPassenger()) e.stopRiding();
+        e.teleportTo(to.x, to.y, to.z);
+        e.setDeltaMovement(velocity);
+        e.hurtMarked = true;
+        e.fallDistance = 0;
+    }
+
+    private static void puff(ServerLevel level, Entity e) {
+        Vec3 c = e.getBoundingBox().getCenter();
+        Effects.burst(level, ModContent.CE_FLAME.get(), c, 30, e.getBbWidth() * 0.5, 0.05);
+        Effects.burst(level, ModContent.CE_SPARK.get(), c, 10, 0.2, 0.4);
+    }
+
+    private static void message(ServerPlayer p, String key) {
+        p.displayClientMessage(Component.translatable("message.cursedarts." + key), true);
+    }
+}

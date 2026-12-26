@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "name": "clap",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 12,
+    "stopTick": 16,
+    "isLoop": false,
+    "returnTick": 0,
+    "nsfw": false,
+    "degrees": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 3,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -85,
+          "yaw": 50,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 3,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -85,
+          "yaw": -50,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 5,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -85,
+          "yaw": -30,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 5,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -85,
+          "yaw": 30,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -85,
+          "yaw": -30,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -85,
+          "yaw": 30,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}
