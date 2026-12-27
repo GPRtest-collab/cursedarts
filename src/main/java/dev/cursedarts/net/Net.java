@@ -24,19 +24,19 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "3", "3"::equals, "3"::equals);
+            CursedArts.id("main"), () -> "4", "4"::equals, "4"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
     public record Sync(float ce, float maxCe, float right, float left, float legs, String technique, int ability,
-                       boolean curse, int color) {}
-    public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, boolean guard) {}
+                       boolean curse, int color, int jackpot) {}
+    public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, int pose) {}
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
     /** open=true: сервер просит открыть меню; от клиента: сохранить. */
     public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle) {}
 
-    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6;
+    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7;
 
     public static void register() {
         Optional<NetworkDirection> toServer = Optional.of(NetworkDirection.PLAY_TO_SERVER);
@@ -50,14 +50,14 @@ public final class Net {
         CHANNEL.registerMessage(2, Sync.class,
                 (m, b) -> { b.writeFloat(m.ce()); b.writeFloat(m.maxCe()); b.writeFloat(m.right());
                     b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeUtf(m.technique()); b.writeVarInt(m.ability());
-                    b.writeBoolean(m.curse()); b.writeInt(m.color()); },
+                    b.writeBoolean(m.curse()); b.writeInt(m.color()); b.writeVarInt(m.jackpot()); },
                 b -> new Sync(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf(),
-                        b.readVarInt(), b.readBoolean(), b.readInt()),
+                        b.readVarInt(), b.readBoolean(), b.readInt(), b.readVarInt()),
                 (m, c) -> client(c, () -> ClientHandler.sync(m)), toClient);
         CHANNEL.registerMessage(3, Visual.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); b.writeFloat(m.right());
-                    b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeInt(m.color()); b.writeBoolean(m.guard()); },
-                b -> new Visual(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readBoolean()),
+                    b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeInt(m.color()); b.writeVarInt(m.pose()); },
+                b -> new Visual(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readVarInt()),
                 (m, c) -> client(c, () -> ClientHandler.visual(m)), toClient);
         CHANNEL.registerMessage(4, Animate.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeUtf(m.name()); },
@@ -115,15 +115,23 @@ public final class Net {
             Technique t = Techniques.get(data.technique());
             if (m.action() == GUARD_OFF) { Guard.set(p, false); return; }
             if (m.action() == GUARD_ON) { Guard.set(p, true); return; }
+            if (m.action() == TECH_RELEASE) {
+                int hold = data.getInt("hold");
+                if (hold == 0) return;
+                data.setInt("hold", 0);
+                if (t != null && !Guard.ceLocked(p)) t.release(p, hold);
+                syncVisual(p);
+                return;
+            }
             // после пробитого блока энергией ненадолго не воспользоваться
             if (Guard.ceLocked(p)) return;
             switch (m.action()) {
                 case LEAP -> Movement.leap(p);
                 case TECHNIQUE -> {
-                    if (t != null) t.use(p, data.getInt("ability") % t.abilities().size(), m.sneaking());
+                    if (t != null && data.getInt("hold") == 0 && !data.flag("guard")) t.use(p, data.getInt("ability") % t.abilities().size(), m.sneaking());
                 }
                 case CYCLE -> {
-                    if (t == null) return;
+                    if (t == null || data.getInt("hold") != 0) return;
                     int next = (data.getInt("ability") + 1) % t.abilities().size();
                     data.setInt("ability", next);
                     p.displayClientMessage(Component.translatable("ability.cursedarts." + t.abilities().get(next)), true);
@@ -147,13 +155,14 @@ public final class Net {
         CEData d = CEData.of(p);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Sync(d.ce(), d.maxCe(),
                 d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS), d.technique(),
-                d.getInt("ability"), d.curse(), d.color()));
+                d.getInt("ability"), d.curse(), Jackpot.active(p) ? Jackpot.COLOR : d.color(), Jackpot.left(p)));
     }
 
     public static void syncVisual(LivingEntity e) {
         CEData d = CEData.of(e);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), new Visual(e.getId(), d.heldBlockId(),
-                d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS), d.color(), d.flag("guard")));
+                d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS),
+                Jackpot.active(e) ? Jackpot.COLOR : d.color(), d.flag("guard") ? 1 : d.getInt("hold")));
     }
 
     public static void animate(LivingEntity e, String name) {

@@ -21,6 +21,7 @@ public class CursedArts {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CEConfig.SPEC);
         Techniques.bootstrap();
         Net.register();
+        SelfTest.registerIfRequested();
     }
 
     public static ResourceLocation id(String path) {

@@ -77,16 +77,34 @@ public class Shrine implements Technique {
                     player.displayClientMessage(Component.translatable("message.cursedarts.need_fuga"), true);
                     return;
                 }
-                data.setCharge(BodyPart.RIGHT_ARM, data.charge(BodyPart.RIGHT_ARM) - 50);
-                data.setCharge(BodyPart.LEFT_ARM, data.charge(BodyPart.LEFT_ARM) - 50);
-                data.spend(100);
-                FlameArrowEntity.shoot(level, player, player.getLookAngle());
-                Net.animate(player, "bow");
-                Effects.sound(player, SoundEvents.FIRECHARGE_USE, 1.5F, 0.6F);
-                data.setLong(key, now + 200);
+                // стрела натянута и ждёт, пока клавишу отпустят
+                data.setInt("hold", 2);
+                data.setLong("holdStart", now);
+                Effects.sound(player, SoundEvents.FIRECHARGE_USE, 1.0F, 1.4F);
+                Net.syncVisual(player);
             }
             default -> {}
         }
+    }
+
+    @Override
+    public void release(ServerPlayer player, int hold) {
+        if (hold != 2) return;
+        CEData data = CEData.of(player);
+        if (data.charge(BodyPart.RIGHT_ARM) < 50 || data.charge(BodyPart.LEFT_ARM) < 50 || data.ce() < 100) {
+            player.displayClientMessage(Component.translatable("message.cursedarts.need_fuga"), true);
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        float drawn = Math.min(1, (now - data.getLong("holdStart")) / 40F); // дольше держишь, сильнее взрыв
+        data.setCharge(BodyPart.RIGHT_ARM, data.charge(BodyPart.RIGHT_ARM) - 50);
+        data.setCharge(BodyPart.LEFT_ARM, data.charge(BodyPart.LEFT_ARM) - 50);
+        data.spend(100);
+        FlameArrowEntity.shoot(level, player, player.getLookAngle(), 4.0F + drawn * 1.5F);
+        Net.animate(player, "bow_release");
+        Effects.sound(player, SoundEvents.FIRECHARGE_USE, 1.5F, 0.6F);
+        data.setLong("cd_2", now + 200);
     }
 
     private static void dismantle(ServerLevel level, LivingEntity user, Vec3 look, int count) {

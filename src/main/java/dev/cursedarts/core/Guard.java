@@ -4,6 +4,8 @@ import dev.cursedarts.entity.FlameArrowEntity;
 import dev.cursedarts.entity.InfusedBlockEntity;
 import dev.cursedarts.entity.SlashEntity;
 import dev.cursedarts.entity.DomainEntity;
+import dev.cursedarts.entity.DoorsEntity;
+import dev.cursedarts.entity.PachinkoBallEntity;
 import dev.cursedarts.net.Net;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +48,7 @@ public final class Guard {
     public static boolean isCursedDamage(DamageSource source) {
         Entity direct = source.getDirectEntity();
         return direct instanceof SlashEntity || direct instanceof FlameArrowEntity || direct instanceof DomainEntity
+                || direct instanceof PachinkoBallEntity || direct instanceof DoorsEntity
                 || direct instanceof InfusedBlockEntity block && block.infused()
                 || source.is(DamageTypes.INDIRECT_MAGIC) && direct instanceof LivingEntity living
                 && !CEData.of(living).technique().isEmpty();

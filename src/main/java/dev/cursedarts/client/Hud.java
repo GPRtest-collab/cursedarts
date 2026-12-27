@@ -26,6 +26,11 @@ final class Hud {
             }
             g.drawString(font, name, x, y - 22, 0xFFD166);
         }
+        if (d.jackpot() > 0) {
+            int seconds = d.jackpot() / 20;
+            g.drawString(font, Component.translatable("hud.cursedarts.jackpot",
+                    String.format("%d:%02d", seconds / 60, seconds % 60)), x, y - 33, 0x59FFA0);
+        }
         part(g, font, "hud.cursedarts.left", d.left(), x, y + 10);
         part(g, font, "hud.cursedarts.right", d.right(), x, y + 22);
         part(g, font, "hud.cursedarts.legs", d.legs(), x, y + 34);

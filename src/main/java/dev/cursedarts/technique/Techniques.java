@@ -11,6 +11,7 @@ public final class Techniques {
     public static void bootstrap() {
         register(new BoogieWoogie());
         register(new Shrine());
+        register(new IdleDeathGamble());
     }
 
     public static void register(Technique t) { ALL.put(t.id(), t); }

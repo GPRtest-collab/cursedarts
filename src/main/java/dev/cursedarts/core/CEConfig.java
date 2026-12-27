@@ -4,7 +4,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class CEConfig {
     public static final ForgeConfigSpec SPEC;
-    public static final ForgeConfigSpec.DoubleValue SPARK_CHANCE, MOB_BOOGIE_CHANCE, MOB_SHRINE_CHANCE, MOB_REINFORCE_CHANCE, CHARGE_COST;
+    public static final ForgeConfigSpec.DoubleValue SPARK_CHANCE, MOB_BOOGIE_CHANCE, MOB_SHRINE_CHANCE, MOB_GAMBLE_CHANCE, MOB_REINFORCE_CHANCE, CHARGE_COST;
     public static final ForgeConfigSpec.IntValue MAX_CE;
 
     static {
@@ -14,6 +14,7 @@ public final class CEConfig {
         SPARK_CHANCE = b.comment("Базовый шанс Black Flash").defineInRange("sparkChance", 0.05, 0.0, 1.0);
         MOB_BOOGIE_CHANCE = b.comment("Шанс, что враждебный моб получит Boogie Woogie").defineInRange("mobBoogieWoogieChance", 0.60, 0.0, 1.0);
         MOB_SHRINE_CHANCE = b.comment("Шанс, что враждебный моб получит Shrine").defineInRange("mobShrineChance", 0.05, 0.0, 1.0);
+        MOB_GAMBLE_CHANCE = b.comment("Шанс, что враждебный моб получит Idle Death Gamble").defineInRange("mobIdleDeathGambleChance", 0.12, 0.0, 1.0);
         MOB_REINFORCE_CHANCE = b.comment("Шанс, что враждебный моб будет усиливать удары CE").defineInRange("mobReinforceChance", 0.08, 0.0, 1.0);
         SPEC = b.build();
     }

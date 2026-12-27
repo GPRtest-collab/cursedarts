@@ -38,11 +38,16 @@ public final class ModContent {
     public static final RegistryObject<EntityType<FlameArrowEntity>> FLAME_ARROW = entity("flame_arrow", FlameArrowEntity::new, 0.3F, 1, false);
     public static final RegistryObject<EntityType<DomainEntity>> DOMAIN = entity("domain", DomainEntity::new, 0.1F, 20, false);
 
+    public static final RegistryObject<EntityType<PachinkoBallEntity>> PACHINKO_BALL =
+            entity("pachinko_ball", PachinkoBallEntity::new, 0.2F, 2, false);
+    public static final RegistryObject<EntityType<DoorsEntity>> DOORS = entity("doors", DoorsEntity::new, 0.1F, 1, false);
+
     public static final RegistryObject<ParticleType<CEOptions>> CE_FLAME = particle("ce_flame");
     public static final RegistryObject<ParticleType<CEOptions>> CE_SPARK = particle("ce_spark");
 
     public static final RegistryObject<Item> BOOGIE_WOOGIE_SEAL = seal("boogie_woogie");
     public static final RegistryObject<Item> SHRINE_SEAL = seal("shrine");
+    public static final RegistryObject<Item> IDLE_DEATH_GAMBLE_SEAL = seal("idle_death_gamble");
 
     private static <T extends Entity> RegistryObject<EntityType<T>> entity(String name, EntityType.EntityFactory<T> factory,
                                                                           float size, int interval, boolean save) {
@@ -77,6 +82,7 @@ public final class ModContent {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(BOOGIE_WOOGIE_SEAL);
                 e.accept(SHRINE_SEAL);
+                e.accept(IDLE_DEATH_GAMBLE_SEAL);
             }
         });
     }

@@ -1,0 +1,114 @@
+{
+  "version": 3,
+  "name": "doors_clap",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 12,
+    "stopTick": 16,
+    "isLoop": false,
+    "returnTick": 0,
+    "nsfw": false,
+    "degrees": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 1,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -85,
+          "yaw": 75,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 1,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -85,
+          "yaw": -75,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -85,
+          "yaw": -30,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -85,
+          "yaw": 30,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 10,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -85,
+          "yaw": -30,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -85,
+          "yaw": 30,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 8,
+          "yaw": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

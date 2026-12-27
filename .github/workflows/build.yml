@@ -15,10 +15,14 @@ jobs:
           name: cursedarts-jar
           path: build/libs/*.jar
       - name: Server smoke test
+        env:
+          CURSEDARTS_SELFTEST: "1"
         run: |
           mkdir -p run
           echo "eula=true" > run/eula.txt
           printf 'level-type=minecraft\\:flat\nonline-mode=false\n' > run/server.properties
-          (sleep 420; echo stop) | timeout 600 bash gradlew runServer 2>&1 | tee server.log || true
+          (sleep 420; echo stop) | timeout 600 bash gradlew runServer --no-daemon 2>&1 | tee server.log || true
           grep -E 'Done \(|ERROR|Exception' server.log | head -60
           grep -q 'Done (' server.log
+          grep 'CURSEDARTS SELFTEST' server.log
+          grep -q 'CURSEDARTS SELFTEST OK' server.log

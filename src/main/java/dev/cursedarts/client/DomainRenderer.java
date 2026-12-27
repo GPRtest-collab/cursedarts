@@ -65,6 +65,10 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
     public void render(DomainEntity domain, float yaw, float partial, PoseStack pose, MultiBufferSource buffer, int light) {
         float age = domain.tickCount + partial;
         float distance = domain.open() ? 7 : domain.radius() - 6;
+        if (domain.theme() == 1) {
+            gamble(domain, age, distance, pose, buffer);
+            return;
+        }
 
         if (domain.open()) {
             // круг расходится до границы и медленно гаснет
@@ -84,6 +88,62 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-domain.facing()));
         pose.translate(0, 0, -distance);
         structure(pose, buffer, (rise - 1) * 9);
+        pose.popPose();
+    }
+
+    /** Территория Idle Death Gamble: золотой зал и огромный игровой автомат за спиной. */
+    private void gamble(DomainEntity domain, float age, float distance, PoseStack pose, MultiBufferSource buffer) {
+        float appear = Mth.clamp((age - DomainEntity.BUILD_TICKS * 0.6F) / 20F, 0, 1);
+        if (appear > 0) {
+            VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
+            Matrix4f m = pose.last().pose();
+            float radius = domain.radius() - 1;
+            disc(c, m, radius * appear, 0.02F, 0.30F, 0.16F, 0.02F, 0.6F * appear);
+            for (int i = 1; i <= 4; i++) { // бегущие золотые кольца
+                float phase = (age * 0.015F + i / 4F) % 1F;
+                annulus(c, m, 1 + phase * (radius - 1), 0.18F, 0.04F, 1.0F, 0.82F, 0.25F, 0.55F * (1 - phase) * appear);
+            }
+        }
+        float rise = Mth.clamp((age - 12) / 30F, 0, 1);
+        if (rise <= 0) return;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-domain.facing()));
+        pose.translate(0, (rise - 1) * 9, -distance);
+        BlockState gold = Blocks.GOLD_BLOCK.defaultBlockState();
+        BlockState dark = Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+        for (int x = -5; x <= 5; x++) {
+            for (int y = 0; y <= 6; y++) {
+                if (y + (rise - 1) * 9 < 0) continue;
+                boolean window = y >= 2 && y <= 4 && Math.abs(x) <= 4 && x % 2 == 0 && Math.abs(x) != 4;
+                if (!window) block(pose, buffer, x, y, 0, 1, Math.abs(x) == 5 || y == 0 || y == 6 ? gold : dark);
+            }
+        }
+        for (int x = -5; x <= 5; x++) { // гирлянда
+            boolean on = ((int) (age / 4) + x) % 2 == 0;
+            block(pose, buffer, x, 7, 0, 1, (on ? Blocks.SHROOMLIGHT : Blocks.PEARLESCENT_FROGLIGHT).defaultBlockState());
+        }
+        BlockState[] symbols = {Blocks.EMERALD_BLOCK.defaultBlockState(), Blocks.DIAMOND_BLOCK.defaultBlockState(),
+                Blocks.REDSTONE_BLOCK.defaultBlockState(), Blocks.LAPIS_BLOCK.defaultBlockState(), Blocks.GOLD_BLOCK.defaultBlockState(),
+                Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.SEA_LANTERN.defaultBlockState()};
+        int reels = domain.reels();
+        int[] digits = {reels / 100 % 10, reels / 10 % 10, reels % 10};
+        for (int i = 0; i < 3; i++) {
+            float x = (i - 1) * 2;
+            for (int y = 2; y <= 4; y++) { // в каждом окне три символа, средний — выпавший
+                int symbol = Math.floorMod(digits[i] - 1 + y - 3, symbols.length);
+                block(pose, buffer, x, y + 0.1F, 0, 0.8F, symbols[symbol]);
+            }
+        }
+        for (int x : new int[]{-2, 0, 2}) block(pose, buffer, x, 3.25F, 0.55F, 0.25F, Blocks.GLOWSTONE.defaultBlockState());
+        pose.popPose();
+    }
+
+    private void block(PoseStack pose, MultiBufferSource buffer, float x, float y, float z, float size, BlockState state) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.scale(size, size, size);
+        pose.translate(-0.5, 0, -0.5);
+        blocks.renderSingleBlock(state, pose, buffer, 0xF000F0, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 

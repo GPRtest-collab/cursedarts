@@ -72,8 +72,13 @@ public final class Aura {
         shell(c, m, minX - o, y0 + 1 - o, -2 - o, maxX + o, y1 + o, 2 + o, color, 0.08F + 0.14F * strength);
     }
 
-    private static void arm(PoseStack pose, MultiBufferSource buffer, boolean right, int color, float charge, float time) {
-        limbShell(pose, buffer, right ? -3 : -1, right ? 1 : 3, 4, 10, color, charge / 100F, time);
+    /** full: тело покрыто целиком, оболочка тянется на всю длину руки. */
+    private static void arm(PoseStack pose, MultiBufferSource buffer, boolean right, int color, float charge, float time, boolean full) {
+        limbShell(pose, buffer, right ? -3 : -1, right ? 1 : 3, full ? -2 : 4, 10, color, charge / 100F, time);
+    }
+
+    private static boolean full(Net.Visual v) {
+        return v.right() >= 75 && v.left() >= 75 && v.legs() >= 75;
     }
 
     static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -90,7 +95,8 @@ public final class Aura {
             float time = player.level().getGameTime() % 100000 + partialTick;
             ModelPart[] parts = {model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
             float[] charge = {v.right(), v.left(), v.legs(), v.legs()};
-            if (v.right() >= 75 && v.left() >= 75 && v.legs() >= 75) { // тело покрыто целиком
+            boolean full = full(v);
+            if (full) { // тело покрыто целиком
                 pose.pushPose();
                 model.body.translateAndRotate(pose);
                 limbShell(pose, buffer, -4, 4, 0, 12, v.color(), 0.8F, time);
@@ -106,8 +112,8 @@ public final class Aura {
                 if (charge[i] < MIN_CHARGE) continue;
                 pose.pushPose();
                 parts[i].translateAndRotate(pose);
-                if (i < 2) arm(pose, buffer, i == 0, v.color(), charge[i], time);
-                else limbShell(pose, buffer, -2, 2, 6, 12, v.color(), charge[i] / 100F, time);
+                if (i < 2) arm(pose, buffer, i == 0, v.color(), charge[i], time, full);
+                else limbShell(pose, buffer, -2, 2, full ? 0 : 6, 12, v.color(), charge[i] / 100F, time);
                 pose.popPose();
                 // в интерфейсе (инвентарь) координаты не мировые, поэтому шлейф не пишем
                 if (Minecraft.getInstance().screen == null) {
@@ -139,7 +145,7 @@ public final class Aura {
         pose.pushPose();
         pose.translate((right ? -5 : 5) / 16F, 2 / 16F, 0);
         pose.mulPose(com.mojang.math.Axis.ZP.rotation(right ? 0.1F : -0.1F));
-        arm(pose, event.getMultiBufferSource(), right, v.color(), charge, event.getPlayer().tickCount);
+        arm(pose, event.getMultiBufferSource(), right, v.color(), charge, event.getPlayer().tickCount, full(v));
         pose.popPose();
     }
 
@@ -152,6 +158,7 @@ public final class Aura {
         float time = mc.level.getGameTime() % 100000 + partial;
         Camera camera = event.getCamera();
         if (mc.options.getCameraType().isFirstPerson()) firstPersonSamples(mc, camera, partial, time);
+        heldArrows(mc, event.getPoseStack(), camera, partial);
         if (TRAILS.isEmpty()) return;
 
         Vec3 cam = camera.getPosition();
@@ -176,6 +183,29 @@ public final class Aura {
         }
         buffers.endBatch(BoltRenderType.SHELL);
         pose.popPose();
+    }
+
+    private static void heldArrows(Minecraft mc, PoseStack pose, Camera camera, float partial) {
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        boolean any = false;
+        for (var player : mc.level.players()) {
+            if (ClientHandler.POSES.getOrDefault(player.getId(), 0) != 2 || player.isInvisible()) continue;
+            boolean self = player == mc.player && mc.options.getCameraType().isFirstPerson();
+            Vec3 look = player.getViewVector(partial);
+            Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize();
+            Vec3 at = player.getEyePosition(partial).add(look.scale(self ? 1.3 : 0.9))
+                    .add(side.scale(self ? 0.18 : 0.1)).add(0, self ? -0.3 : -0.35, 0).subtract(camera.getPosition());
+            pose.pushPose();
+            pose.translate(at.x, at.y, at.z);
+            ShapeRenderers.heldArrow(pose, buffers, look.toVector3f(), self ? 0.55F : 1.0F);
+            pose.popPose();
+            any = true;
+            if (!mc.isPaused() && mc.level.random.nextFloat() < 0.3F) {
+                Vec3 p = at.add(camera.getPosition()).add(look.scale(0.5));
+                mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, p.x, p.y, p.z, 0, 0.01, 0);
+            }
+        }
+        if (any) buffers.endBatch(BoltRenderType.GLOW);
     }
 
     private static void firstPersonSamples(Minecraft mc, Camera camera, float partial, float time) {

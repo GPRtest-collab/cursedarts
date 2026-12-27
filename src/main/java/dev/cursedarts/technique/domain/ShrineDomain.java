@@ -38,7 +38,7 @@ public class ShrineDomain extends Domain {
         for (LivingEntity target : targets) {
             Vec3 c = target.getBoundingBox().getCenter();
             SlashEntity.visual(level, c, c.subtract(owner.getEyePosition()).normalize(), 1.5F, level.random.nextInt(180), 6);
-            target.hurt(owner.damageSources().indirectMagic(domain, owner), 4);
+            target.hurt(owner.damageSources().indirectMagic(domain, owner), owner instanceof net.minecraft.world.entity.player.Player ? 4 : 1.5F);
             Effects.sound(target, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.5F);
         }
     }

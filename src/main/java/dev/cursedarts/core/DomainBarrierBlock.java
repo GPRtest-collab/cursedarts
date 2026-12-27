@@ -1,6 +1,5 @@
 package dev.cursedarts.core;
 
-import dev.cursedarts.entity.DomainEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -9,12 +8,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.phys.AABB;
 
-/**
- * Временный блок купола. Ставится только в воздух. Если территории, которой он принадлежит,
- * больше нет (в том числе после перезапуска мира), он исчезает сам.
- */
+/** Временный блок купола. Если он не записан в DomainStore (территории больше нет), исчезает сам. */
 public class DomainBarrierBlock extends Block {
     public static final BooleanProperty FRONT = BooleanProperty.create("front");
 
@@ -35,8 +30,7 @@ public class DomainBarrierBlock extends Block {
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        boolean claimed = !level.getEntitiesOfClass(DomainEntity.class, new AABB(pos).inflate(40), d -> d.owns(pos)).isEmpty();
-        if (!claimed) {
+        if (!DomainStore.get(level).contains(pos)) {
             level.removeBlock(pos, false);
             return;
         }

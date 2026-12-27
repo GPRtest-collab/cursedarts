@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -70,6 +71,11 @@ public final class ServerEvents {
                 data.setCe(data.ce() + back * cost);
                 if (mode < 0) data.setPoints(data.points() - back * cost * 0.25F); // чтобы не накручивать рост
             }
+        }
+        Jackpot.tick(player, modes != null && (modes[0] < 0 || modes[1] < 0 || modes[2] < 0));
+        // удержание приёма срывается блоком, пробитием и смертью
+        if (data.getInt("hold") != 0 && (Guard.ceLocked(player) || data.flag("guard") || !player.isAlive())) {
+            data.setInt("hold", 0);
         }
         if (!busy) data.setCe(data.ce() + Math.max(0.6F, data.maxCe() * 0.002F));
 
@@ -189,12 +195,28 @@ public final class ServerEvents {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Progression.update(p);
+        CEData.of(p).setInt("hold", 0);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         CHARGING.remove(event.getEntity().getUUID());
+    }
+
+    /** Возвращает ландшафт, если территория пропала без обрушения (вылет, выгрузка чанка). */
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.getGameTime() % 20 != 0) return;
+        DomainStore store = DomainStore.get(level);
+        for (UUID id : store.domains()) {
+            if (level.getEntity(id) == null) store.restore(level, id);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onStopping(ServerStoppingEvent event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) DomainStore.get(level).restoreAll(level);
     }
 
     @SubscribeEvent

@@ -15,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
@@ -24,7 +25,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = CursedArts.MODID, value = Dist.CLIENT)
 public final class ClientEvents {
     private static final int[] LAST = new int[BodyPart.values().length];
-    private static boolean guarding;
+    private static boolean guarding, techniqueHeld;
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
@@ -54,7 +55,15 @@ public final class ClientEvents {
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
         while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
         while (ClientSetup.LEAP.consumeClick()) Net.toServer(new Net.Action(Net.LEAP, sneaking));
-        while (ClientSetup.TECHNIQUE.consumeClick()) Net.toServer(new Net.Action(Net.TECHNIQUE, sneaking));
+        // нажатие и отпускание: некоторые приёмы удерживаются (повторы клавиатуры не считаем)
+        while (ClientSetup.TECHNIQUE.consumeClick()) {
+            if (!techniqueHeld) Net.toServer(new Net.Action(Net.TECHNIQUE, sneaking));
+            techniqueHeld = true;
+        }
+        if (techniqueHeld && !ClientSetup.TECHNIQUE.isDown()) {
+            techniqueHeld = false;
+            Net.toServer(new Net.Action(Net.TECH_RELEASE, sneaking));
+        }
         while (ClientSetup.GRAB.consumeClick()) Net.toServer(new Net.Action(Net.GRAB_THROW, sneaking));
     }
 
@@ -92,26 +101,27 @@ public final class ClientEvents {
         }
     }
 
-    /** Атмосфера внутри закрытой территории: красная дымка вместо неба. */
-    private static boolean insideDomain(Minecraft mc) {
-        if (mc.level == null || mc.player == null) return false;
+    /** Тема закрытой территории, внутри которой стоит игрок, или -1. */
+    private static int insideDomain(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return -1;
         for (var e : mc.level.entitiesForRendering()) {
-            if (e instanceof DomainEntity d && !d.open() && d.tickCount > 20 && d.distanceTo(mc.player) < d.radius()) return true;
+            if (e instanceof DomainEntity d && !d.open() && d.tickCount > 20 && d.distanceTo(mc.player) < d.radius()) return d.theme();
         }
-        return false;
+        return -1;
     }
 
     @SubscribeEvent
     public static void fogColor(ViewportEvent.ComputeFogColor e) {
-        if (!insideDomain(Minecraft.getInstance())) return;
-        e.setRed(0.22F);
-        e.setGreen(0.01F);
-        e.setBlue(0.02F);
+        int theme = insideDomain(Minecraft.getInstance());
+        if (theme < 0) return;
+        e.setRed(theme == 1 ? 0.30F : 0.22F);
+        e.setGreen(theme == 1 ? 0.19F : 0.01F);
+        e.setBlue(theme == 1 ? 0.04F : 0.02F);
     }
 
     @SubscribeEvent
     public static void fog(ViewportEvent.RenderFog e) {
-        if (!insideDomain(Minecraft.getInstance())) return;
+        if (insideDomain(Minecraft.getInstance()) < 0) return;
         e.setNearPlaneDistance(4);
         e.setFarPlaneDistance(36);
         e.setCanceled(true);
@@ -121,12 +131,24 @@ public final class ClientEvents {
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         java.util.Arrays.fill(LAST, 0);
         guarding = false;
-        ClientHandler.GUARDING.clear();
+        techniqueHeld = false;
+        ClientHandler.POSES.clear();
         ClientHandler.HELD.clear();
         ClientHandler.VISUALS.clear();
         ClientHandler.pendingSettings = null;
         Aura.clear();
         ClientHandler.shakeTicks = 0;
+    }
+
+    /** Пока разведены двери, ходить можно только медленно и без бега. */
+    @SubscribeEvent
+    public static void movement(MovementInputUpdateEvent e) {
+        if (ClientHandler.POSES.getOrDefault(e.getEntity().getId(), 0) != 3) return;
+        if (!e.getEntity().isShiftKeyDown()) {
+            e.getInput().leftImpulse *= 0.3F;
+            e.getInput().forwardImpulse *= 0.3F;
+        }
+        e.getEntity().setSprinting(false);
     }
 
     @SubscribeEvent

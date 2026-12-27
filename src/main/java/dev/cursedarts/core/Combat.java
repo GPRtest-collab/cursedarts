@@ -24,9 +24,20 @@ public final class Combat {
         BodyPart off = rightHanded ? BodyPart.LEFT_ARM : BodyPart.RIGHT_ARM;
 
         BodyPart part = data.charge(main) >= data.charge(off) ? main : off;
-        boolean kick = !attacker.onGround() && data.charge(BodyPart.LEGS) >= MIN_CHARGE;
+        // Shift + удар: пинок вместо кулака
+        boolean sneakKick = attacker instanceof net.minecraft.world.entity.player.Player && attacker.isShiftKeyDown();
+        boolean kick = sneakKick || !attacker.onGround() && data.charge(BodyPart.LEGS) >= MIN_CHARGE;
         if (kick) part = BodyPart.LEGS;
         float charge = data.charge(part);
+        if (sneakKick) {
+            Vec3 away = target.position().subtract(attacker.position()).multiply(1, 0, 1).normalize();
+            target.knockback(1.8, -away.x, -away.z);
+            Effects.sound(target, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.9F);
+            if (charge < MIN_CHARGE) {
+                Net.animate(attacker, "kick");
+                return new Hit(damage, false, false);
+            }
+        }
         if (charge < MIN_CHARGE) return new Hit(damage, false, false);
 
         ServerLevel level = (ServerLevel) attacker.level();
@@ -41,7 +52,7 @@ public final class Combat {
 
         Vec3 dir = target.position().subtract(attacker.position()).normalize();
         Vec3 hit = target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(dir.scale(target.getBbWidth() * 0.5));
-        target.knockback(0.4 + charge / 100.0, -dir.x, -dir.z);
+        target.knockback((sneakKick ? 1.4 : 0.4) + charge / 100.0, -dir.x, -dir.z);
         // в Anime Style удар отправляет цель в полёт, способный проломить стену
         if (WorldSettings.get(level.getServer()).animeStyle && !CEData.of(target).flag("guard")) {
             Impact.launch(target, attacker, dir, (spark ? 2.2 : 1.0) + charge / 100.0);

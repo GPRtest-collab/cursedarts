@@ -22,10 +22,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class ClientHandler {
-    static Net.Sync data = new Net.Sync(0, 1, 0, 0, 0, "", 0, false, 0x2FA8FF);
+    static Net.Sync data = new Net.Sync(0, 1, 0, 0, 0, "", 0, false, 0x2FA8FF, 0);
     static final Map<Integer, Net.Visual> VISUALS = new HashMap<>();
     static Net.Settings pendingSettings;
-    static final java.util.Set<Integer> GUARDING = new java.util.HashSet<>();
+    static final Map<Integer, Integer> POSES = new HashMap<>();
     static final Map<Integer, BlockState> HELD = new HashMap<>();
     static float shakeStrength;
     static int shakeTicks;
@@ -34,7 +34,7 @@ public final class ClientHandler {
 
     public static void visual(Net.Visual m) {
         VISUALS.put(m.entity(), m);
-        guard(m);
+        pose(m);
         if (m.heldBlock() == 0) HELD.remove(m.entity());
         else HELD.put(m.entity(), Block.stateById(m.heldBlock()));
     }
@@ -47,17 +47,18 @@ public final class ClientHandler {
         shakeTicks = m.ticks();
     }
 
-    /** Поза блока держится отдельным слоем, пока сервер говорит, что блок активен. */
+    /** Позы удержания (блок, стрела Fuga, двери) живут отдельным слоем, пока их подтверждает сервер. */
     @SuppressWarnings("unchecked")
-    private static void guard(Net.Visual m) {
-        if (m.guard() == GUARDING.contains(m.entity()) || Minecraft.getInstance().level == null) return;
+    private static void pose(Net.Visual m) {
+        if (m.pose() == POSES.getOrDefault(m.entity(), 0) || Minecraft.getInstance().level == null) return;
         if (!(Minecraft.getInstance().level.getEntity(m.entity()) instanceof AbstractClientPlayer player)) return;
         ModifierLayer<IAnimation> layer = (ModifierLayer<IAnimation>) PlayerAnimationAccess
                 .getPlayerAssociatedData(player).get(CursedArts.id("guard"));
-        KeyframeAnimation anim = PlayerAnimationRegistry.getAnimation(CursedArts.id("guard"));
-        if (layer == null || anim == null) return;
-        if (m.guard()) GUARDING.add(m.entity()); else GUARDING.remove(m.entity());
-        layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(3, Ease.INOUTSINE), !m.guard() ? null
+        if (layer == null) return;
+        String name = m.pose() == 1 ? "guard" : m.pose() == 2 ? "bow_hold" : m.pose() == 3 ? "doors_hold" : null;
+        KeyframeAnimation anim = name == null ? null : PlayerAnimationRegistry.getAnimation(CursedArts.id(name));
+        POSES.put(m.entity(), m.pose());
+        layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(3, Ease.INOUTSINE), anim == null ? null
                 : new KeyframeAnimationPlayer(anim)
                         .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
                         .setFirstPersonConfiguration(new FirstPersonConfiguration(true, true, false, false)));

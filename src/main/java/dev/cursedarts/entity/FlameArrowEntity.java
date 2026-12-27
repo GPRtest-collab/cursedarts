@@ -15,10 +15,13 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
 public class FlameArrowEntity extends ThrowableProjectile {
+    private float blast = 4.0F;
+
     public FlameArrowEntity(EntityType<? extends FlameArrowEntity> type, Level level) { super(type, level); }
 
-    public static void shoot(ServerLevel level, LivingEntity owner, Vec3 dir) {
+    public static void shoot(ServerLevel level, LivingEntity owner, Vec3 dir, float blast) {
         FlameArrowEntity arrow = new FlameArrowEntity(ModContent.FLAME_ARROW.get(), level);
+        arrow.blast = blast;
         arrow.setOwner(owner);
         arrow.setPos(owner.getEyePosition().add(dir.scale(1.2)).add(0, -0.2, 0));
         arrow.shoot(dir.x, dir.y, dir.z, 2.2F, 0);
@@ -47,7 +50,7 @@ public class FlameArrowEntity extends ThrowableProjectile {
         super.onHit(result);
         if (!(level() instanceof ServerLevel level) || isRemoved()) return;
         boolean grief = getOwner() instanceof LivingEntity owner && Effects.canGrief(level, owner);
-        level.explode(this, getX(), getY(), getZ(), 4.0F, grief, grief ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
+        level.explode(this, getX(), getY(), getZ(), blast, grief, grief ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
         Effects.airRing(level, position().add(0, 0.3, 0), new Vec3(0, 1, 0), 7);
         level.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1, getZ(), 200, 0.8, 1.6, 0.8, 0.12);
         discard();

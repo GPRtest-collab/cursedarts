@@ -20,6 +20,9 @@ public interface Technique {
     /** Применение мобом по цели. */
     void useByMob(Mob mob, LivingEntity target);
 
+    /** Клавишу отпустили, пока приём удерживался (hold — номер позы удержания). */
+    default void release(ServerPlayer player, int hold) {}
+
     /** Расширение территории, если оно у техники есть. */
     default Domain domain() { return null; }
 }

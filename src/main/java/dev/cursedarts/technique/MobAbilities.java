@@ -2,6 +2,7 @@ package dev.cursedarts.technique;
 
 import dev.cursedarts.core.*;
 import dev.cursedarts.entity.InfusedBlockEntity;
+import dev.cursedarts.technique.domain.Domains;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -19,9 +20,11 @@ public final class MobAbilities {
         boolean allowed = WorldSettings.get(mob.getServer()).mobTechniques;
         double shrine = allowed ? CEConfig.MOB_SHRINE_CHANCE.get() : 0;
         double boogie = allowed ? CEConfig.MOB_BOOGIE_CHANCE.get() : 0;
+        double gamble = allowed ? CEConfig.MOB_GAMBLE_CHANCE.get() : 0;
         if (r < shrine) data.setTechnique("shrine");
-        else if (r < shrine + boogie) data.setTechnique("boogie_woogie");
-        else if (r < shrine + boogie + CEConfig.MOB_REINFORCE_CHANCE.get()) data.setFlag("reinforced", true);
+        else if (r < shrine + gamble) data.setTechnique("idle_death_gamble");
+        else if (r < shrine + gamble + boogie) data.setTechnique("boogie_woogie");
+        else if (r < shrine + gamble + boogie + CEConfig.MOB_REINFORCE_CHANCE.get()) data.setFlag("reinforced", true);
     }
 
     public static void tick(Mob mob) {
@@ -32,6 +35,18 @@ public final class MobAbilities {
         if (!reinforced) return;
         ServerLevel level = (ServerLevel) mob.level();
         long now = level.getGameTime();
+        Jackpot.tick(mob, false);
+
+        // территория: в ответ на чужую или когда прижало
+        long domainAt = data.getLong("domainAt");
+        if (domainAt != 0 && now >= domainAt && !id.isEmpty()) {
+            data.setLong("domainAt", 0);
+            Domains.mobExpand(mob);
+        } else if (domainAt == 0 && !data.flag("usedDomain") && !data.flag("triedDomain") && !id.isEmpty()
+                && mob.getTarget() != null && mob.getHealth() < mob.getMaxHealth() * 0.6F) {
+            data.setFlag("triedDomain", true);
+            if (mob.getRandom().nextFloat() < 0.35F) data.setLong("domainAt", now + 1);
+        }
 
         if (now % 4 == 0) {
             Effects.burst(level, Effects.flame(data.color()), mob.position().add(0, mob.getBbHeight() * 0.5, 0),

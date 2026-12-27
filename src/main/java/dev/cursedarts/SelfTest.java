@@ -1,0 +1,76 @@
+package dev.cursedarts;
+
+import dev.cursedarts.core.CEData;
+import dev.cursedarts.core.DomainStore;
+import dev.cursedarts.core.ModContent;
+import dev.cursedarts.entity.DomainEntity;
+import dev.cursedarts.technique.Techniques;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+/** Проверка на сборочном сервере: купол прячет блоки и возвращает их. Включается переменной окружения. */
+final class SelfTest {
+    private static final Logger LOG = LogManager.getLogger("cursedarts-selftest");
+    private static int tick;
+    private static BlockPos base;
+    private static DomainEntity domain;
+
+    static void registerIfRequested() {
+        if (System.getenv("CURSEDARTS_SELFTEST") != null) MinecraftForge.EVENT_BUS.addListener(SelfTest::tick);
+    }
+
+    private static void check(boolean ok, String what) {
+        if (ok) return;
+        LOG.error("CURSEDARTS SELFTEST FAILED: {}", what);
+        tick = 100000;
+    }
+
+    private static void tick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || tick > 10000) return;
+        ServerLevel level = event.getServer().overworld();
+        tick++;
+        if (tick == 20) {
+            base = level.getSharedSpawnPos();
+            level.setBlockAndUpdate(base.offset(3, 0, 0), Blocks.OAK_LOG.defaultBlockState());
+            level.setBlockAndUpdate(base.offset(3, 1, 0), Blocks.OAK_LEAVES.defaultBlockState());
+            level.setBlockAndUpdate(base.offset(-3, 0, 0), Blocks.CHEST.defaultBlockState());
+            level.setBlockAndUpdate(base.offset(0, -1, 3), Blocks.AIR.defaultBlockState());
+            Zombie zombie = EntityType.ZOMBIE.spawn(level, base, MobSpawnType.COMMAND);
+            check(zombie != null, "zombie did not spawn");
+            if (zombie == null) return;
+            zombie.setNoAi(true);
+            zombie.setInvulnerable(true);
+            CEData.of(zombie).setTechnique("shrine");
+            DomainEntity.spawn(level, zombie, Techniques.get("shrine").domain(), 100, false);
+            var found = level.getEntitiesOfClass(DomainEntity.class, new AABB(base).inflate(5));
+            check(!found.isEmpty(), "domain did not spawn");
+            if (!found.isEmpty()) domain = found.get(0);
+        } else if (tick == 90) {
+            check(level.getBlockState(base.offset(3, 0, 0)).isAir(), "log was not hidden");
+            check(level.getBlockState(base.offset(3, 1, 0)).isAir(), "leaves were not hidden");
+            check(level.getBlockState(base.offset(-3, 0, 0)).is(Blocks.CHEST), "chest must stay");
+            check(level.getBlockState(base.offset(0, -1, 3)).is(ModContent.DOMAIN_BARRIER.get()), "no floor over a hole");
+            check(level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no floor");
+            if (domain != null) domain.collapse();
+        } else if (tick == 100) {
+            check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log was not restored");
+            check(level.getBlockState(base.offset(3, 1, 0)).is(Blocks.OAK_LEAVES), "leaves were not restored");
+            check(level.getBlockState(base.offset(0, -1, 3)).isAir(), "hole was not restored");
+            check(!level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "floor was not restored");
+            check(DomainStore.get(level).domains().isEmpty(), "store is not empty");
+            if (tick < 100000) {
+                LOG.info("CURSEDARTS SELFTEST OK");
+                tick = 100000;
+            }
+        }
+    }
+}

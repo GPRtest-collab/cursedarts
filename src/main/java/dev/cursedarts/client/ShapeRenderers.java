@@ -104,6 +104,15 @@ final class ShapeRenderers {
         }
     }
 
+    /** Натянутая стрела Fuga в руках, пока клавиша зажата. */
+    static void heldArrow(PoseStack pose, MultiBufferSource buffer, Vector3f dir, float scale) {
+        Vector3f[] axes = basis(dir);
+        VertexConsumer c = buffer.getBuffer(BoltRenderType.GLOW);
+        Matrix4f m = pose.last().pose();
+        Arrow.spindle(c, m, dir, axes, 1.1F * scale, 0.09F * scale, 1.0F, 0.85F, 0.4F, 0.9F);
+        Arrow.spindle(c, m, dir, axes, 1.4F * scale, 0.22F * scale, 1.0F, 0.35F, 0.05F, 0.45F);
+    }
+
     static final class Arrow extends Base<FlameArrowEntity> {
         Arrow(EntityRendererProvider.Context context) { super(context); }
 

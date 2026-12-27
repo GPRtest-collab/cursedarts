@@ -64,6 +64,8 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModContent.SLASH.get(), ShapeRenderers.Slash::new);
         e.registerEntityRenderer(ModContent.FLAME_ARROW.get(), ShapeRenderers.Arrow::new);
         e.registerEntityRenderer(ModContent.DOMAIN.get(), DomainRenderer::new);
+        e.registerEntityRenderer(ModContent.PACHINKO_BALL.get(), GambleRenderers.Ball::new);
+        e.registerEntityRenderer(ModContent.DOORS.get(), GambleRenderers.Doors::new);
     }
 
     @SubscribeEvent
