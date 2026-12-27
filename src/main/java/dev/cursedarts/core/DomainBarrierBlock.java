@@ -34,7 +34,7 @@ public class DomainBarrierBlock extends Block {
             level.removeBlock(pos, false);
             return;
         }
-        if (state.getValue(FRONT)) level.setBlock(pos, state.setValue(FRONT, false), 2); // белый фронт чернеет
+        if (state.getValue(FRONT) && this != ModContent.DOMAIN_BARRIER_WHITE.get()) level.setBlock(pos, state.setValue(FRONT, false), 2); // белый фронт чернеет
         level.scheduleTick(pos, this, 20 + random.nextInt(10));
     }
 }

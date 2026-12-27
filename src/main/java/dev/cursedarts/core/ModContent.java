@@ -30,6 +30,13 @@ public final class ModContent {
                     .sound(SoundType.GLASS).lightLevel(s -> 9).isValidSpawn((s, l, p, t) -> false)
                     .pushReaction(PushReaction.BLOCK)));
 
+    public static final RegistryObject<Block> DOMAIN_BARRIER_WHITE = BLOCKS.register("domain_barrier_white",
+            () -> new DomainBarrierBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                    .sound(SoundType.GLASS).lightLevel(s -> 15).isValidSpawn((s, l, p, t) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+    public static final RegistryObject<EntityType<SeveredLimbEntity>> SEVERED_LIMB =
+            entity("severed_limb", SeveredLimbEntity::new, 0.3F, 2, false);
+
     public static final RegistryObject<EntityType<InfusedBlockEntity>> INFUSED_BLOCK =
             entity("infused_block", InfusedBlockEntity::new, 0.4F, 1, true);
     public static final RegistryObject<EntityType<SparkBoltEntity>> SPARK_BOLT = entity("spark_bolt", SparkBoltEntity::new, 0.1F, 20, false);

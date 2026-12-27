@@ -126,7 +126,7 @@ public class DomainEntity extends VisualEntity {
     /** Барьер разлетается на осколки, спрятанные блоки возвращаются. */
     public void collapse() {
         if (level() instanceof ServerLevel level) {
-            BlockState state = ModContent.DOMAIN_BARRIER.get().defaultBlockState();
+            BlockState state = (theme() == 1 ? ModContent.DOMAIN_BARRIER_WHITE : ModContent.DOMAIN_BARRIER).get().defaultBlockState();
             int i = 0;
             for (BlockPos pos : placed) {
                 if (pos.getY() >= getBlockY() && i++ % 3 == 0) {
@@ -154,7 +154,7 @@ public class DomainEntity extends VisualEntity {
     }
 
     private void build(ServerLevel level) {
-        BlockState front = ModContent.DOMAIN_BARRIER.get().defaultBlockState().setValue(DomainBarrierBlock.FRONT, true);
+        BlockState front = (theme() == 1 ? ModContent.DOMAIN_BARRIER_WHITE : ModContent.DOMAIN_BARRIER).get().defaultBlockState().setValue(DomainBarrierBlock.FRONT, true);
         DomainStore store = DomainStore.get(level);
         int floorY = getBlockY() - 1;
         for (int i = 0; i < perTick && !toBuild.isEmpty(); i++) {
@@ -187,7 +187,7 @@ public class DomainEntity extends VisualEntity {
                     if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= radius - 0.5) continue;
                     BlockPos pos = base.offset(dx, dy, dz);
                     BlockState state = level.getBlockState(pos);
-                    if (state.isAir() || protectedBlocks.contains(pos) || state.is(ModContent.DOMAIN_BARRIER.get())) continue;
+                    if (state.isAir() || protectedBlocks.contains(pos) || state.getBlock() instanceof DomainBarrierBlock) continue;
                     if (store.replace(level, getUUID(), pos, air) && i++ % 12 == 0) {
                         level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                                 4, 0.3, 0.3, 0.3, 0.05);

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:golden_apple"
+    },
+    "title": {
+      "translate": "advancement.cursedarts.rct.title"
+    },
+    "description": {
+      "translate": "advancement.cursedarts.rct.description"
+    },
+    "background": "minecraft:textures/block/quartz_block_side.png",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "learned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

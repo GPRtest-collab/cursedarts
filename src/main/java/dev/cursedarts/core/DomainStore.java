@@ -65,7 +65,7 @@ public final class DomainStore extends SavedData {
             BlockPos pos = e.getKey();
             BlockState now = level.getBlockState(pos);
             // то, что поставили внутри территории, выпадает предметом
-            if (!now.isAir() && !now.is(ModContent.DOMAIN_BARRIER.get()) && now.getFluidState().isEmpty()) {
+            if (!now.isAir() && !(now.getBlock() instanceof DomainBarrierBlock) && now.getFluidState().isEmpty()) {
                 Block.dropResources(now, level, pos);
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
             }

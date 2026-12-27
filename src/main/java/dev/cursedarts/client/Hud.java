@@ -29,8 +29,10 @@ final class Hud {
         if (d.jackpot() > 0) {
             int seconds = d.jackpot() / 20;
             g.drawString(font, Component.translatable("hud.cursedarts.jackpot",
-                    String.format("%d:%02d", seconds / 60, seconds % 60)), x, y - 33, 0x59FFA0);
+                    String.format("%d:%02d", seconds / 60, seconds % 60)), x, y - 33, d.color());
         }
+        int lost = LimbClient.mask(mc.player.getId());
+        if (lost != 0) g.drawString(font, Component.translatable("hud.cursedarts.injured", Integer.bitCount(lost)), x + 104, y + 22, 0xFF5555);
         part(g, font, "hud.cursedarts.left", d.left(), x, y + 10);
         part(g, font, "hud.cursedarts.right", d.right(), x, y + 22);
         part(g, font, "hud.cursedarts.legs", d.legs(), x, y + 34);

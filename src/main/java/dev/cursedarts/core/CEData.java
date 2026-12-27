@@ -30,6 +30,7 @@ public final class CEData {
     public static void copy(LivingEntity from, LivingEntity to) {
         CEData a = of(from), b = of(to);
         b.setTechnique(a.technique());
+        b.setFlag("rct", a.flag("rct"));
         b.setCurse(a.curse());
         b.setColor(a.color());
         b.setPoints(a.points());

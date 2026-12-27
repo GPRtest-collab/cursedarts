@@ -82,6 +82,7 @@ public final class ServerEvents {
         Movement.tickLeap(player);
         Impact.tick(player);
         Guard.tick(player);
+        Limbs.tick(player);
         if (now % 2 == 0) {
             Net.sync(player);
             Net.syncVisual(player);
@@ -176,6 +177,7 @@ public final class ServerEvents {
     public static void onClone(PlayerEvent.Clone event) {
         event.getOriginal().reviveCaps();
         CEData.copy(event.getOriginal(), event.getEntity());
+        if (!event.isWasDeath()) CEData.of(event.getEntity()).setInt("lost", CEData.of(event.getOriginal()).getInt("lost"));
         event.getOriginal().invalidateCaps();
     }
 
@@ -196,6 +198,7 @@ public final class ServerEvents {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Progression.update(p);
         CEData.of(p).setInt("hold", 0);
+        CEData.of(p).setFlag("rctHeld", false);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);
     }
 
@@ -222,6 +225,14 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("cursedarts")
+                .then(Commands.literal("rct").requires(s -> s.hasPermission(2)).executes(c -> {
+                    Limbs.learn(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("cut").requires(s -> s.hasPermission(2)).executes(c -> {
+                    Limbs.sever(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("settings").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     if (!WorldSettings.canEdit(p)) return 0;

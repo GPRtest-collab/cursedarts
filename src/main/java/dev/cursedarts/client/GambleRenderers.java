@@ -47,7 +47,7 @@ final class GambleRenderers {
     }
 
     static final class Doors extends EntityRenderer<DoorsEntity> {
-        private static final float SPREAD = 1.8F, CLOSED = 0.16F;
+        private static final float SPREAD = 2.4F, CLOSED = 0.03F, SIZE = 1.35F;
         private final BlockRenderDispatcher blocks;
 
         Doors(EntityRendererProvider.Context context) {
@@ -64,18 +64,22 @@ final class GambleRenderers {
             }
             float appear = Math.min(1, (doors.tickCount + partial) / 5F);
             pose.pushPose();
+            pose.translate(0, 1.0, 0); // на уровне пояса
             pose.mulPose(Axis.YP.rotationDegrees(-doors.facing()));
             for (int side = -1; side <= 1; side += 2) {
                 pose.pushPose();
+                // внутренний край двери; обе лежат в одной горизонтальной плоскости
                 pose.translate(side * gap, 0, 0);
-                pose.scale(1, appear, 1);
+                pose.scale(SIZE * appear, SIZE, SIZE * appear);
                 if (doors.gold()) {
-                    pose.scale(3 / 16F, 2, 1);
-                    pose.translate(-0.5, 0, -0.5);
+                    pose.translate(side < 0 ? -1 : 0, 0, -1);
+                    pose.scale(1, 3 / 16F, 2);
                     blocks.renderSingleBlock(Blocks.GOLD_BLOCK.defaultBlockState(), pose, buffer, 0xF000F0, OverlayTexture.NO_OVERLAY);
                 } else {
-                    // дверь, повёрнутая на восток, занимает x = 0..3/16
-                    pose.translate(-1.5F / 16, 0, -0.5);
+                    // дверь на восток занимает x = 0..3/16, высота по y; кладём на бок: y становится z
+                    pose.translate(side < 0 ? -1 : 0, 0, -1);
+                    pose.mulPose(Axis.ZP.rotationDegrees(90)); // толщина смотрит вверх, высота вперёд
+                    pose.mulPose(Axis.XP.rotationDegrees(90));
                     BlockState door = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST);
                     blocks.renderSingleBlock(door, pose, buffer, light, OverlayTexture.NO_OVERLAY);
                     pose.translate(0, 1, 0);

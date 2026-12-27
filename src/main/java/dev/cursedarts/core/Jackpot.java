@@ -14,8 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 /** Джекпот: 4 минуты бесконечной CE, полоски сами наполняются, тело лечится. */
 public final class Jackpot {
     public static final int DURATION = 20 * 240;
-    public static final int COLOR = 0x59FFA0;
-
     public static int left(LivingEntity e) {
         return (int) Math.max(0, CEData.of(e).getLong("jackpotUntil") - e.level().getGameTime());
     }
@@ -28,7 +26,7 @@ public final class Jackpot {
         Effects.sound(e, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 2.0F, 1.0F);
         Effects.sound(e, SoundEvents.PLAYER_LEVELUP, 2.0F, 0.7F);
         Effects.burst(level, Effects.spark(0xFFD23F), e.position().add(0, 1.2, 0), 120, 0.8, 0.6);
-        Effects.burst(level, Effects.flame(COLOR), e.position().add(0, 1, 0), 80, 0.6, 0.2);
+        Effects.burst(level, Effects.flame(CEData.of(e).color()), e.position().add(0, 1, 0), 80, 0.6, 0.2);
         Effects.airRing(level, e.position().add(0, 0.2, 0), new net.minecraft.world.phys.Vec3(0, 1, 0), 5);
         if (e instanceof ServerPlayer p) {
             p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§6§lJACKPOT!")));
@@ -51,7 +49,7 @@ public final class Jackpot {
         }
         if (now % 20 == 0) e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, false, false, false));
         if (now % 6 == 0) {
-            Effects.burst((ServerLevel) e.level(), Effects.flame(COLOR), e.position().add(0, 1, 0), 3, 0.35, 0.03);
+            Effects.burst((ServerLevel) e.level(), Effects.flame(data.color()), e.position().add(0, 1, 0), 3, 0.35, 0.03);
         }
     }
 }

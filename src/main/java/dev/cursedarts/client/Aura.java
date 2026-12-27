@@ -78,7 +78,7 @@ public final class Aura {
     }
 
     private static boolean full(Net.Visual v) {
-        return v.right() >= 75 && v.left() >= 75 && v.legs() >= 75;
+        return v.rct() || v.right() >= 75 && v.left() >= 75 && v.legs() >= 75;
     }
 
     static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -108,8 +108,9 @@ public final class Aura {
                 shell(c, pose.last().pose(), -4 - grow, -8 - grow, -4 - grow, 4 + grow, grow, 4 + grow, v.color(), 0.2F);
                 pose.popPose();
             }
+            if (v.rct()) java.util.Arrays.fill(charge, 80); // RCT обволакивает всё тело белым
             for (int i = 0; i < 4; i++) {
-                if (charge[i] < MIN_CHARGE) continue;
+                if (charge[i] < MIN_CHARGE || (v.lost() & 1 << i) != 0) continue;
                 pose.pushPose();
                 parts[i].translateAndRotate(pose);
                 if (i < 2) arm(pose, buffer, i == 0, v.color(), charge[i], time, full);

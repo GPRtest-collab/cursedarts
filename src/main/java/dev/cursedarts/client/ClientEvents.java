@@ -25,7 +25,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = CursedArts.MODID, value = Dist.CLIENT)
 public final class ClientEvents {
     private static final int[] LAST = new int[BodyPart.values().length];
-    private static boolean guarding, techniqueHeld;
+    private static boolean guarding, techniqueHeld, healing;
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
@@ -50,6 +50,10 @@ public final class ClientEvents {
         if (ClientSetup.GUARD.isDown() != guarding) {
             guarding = !guarding;
             Net.toServer(new Net.Action(guarding ? Net.GUARD_ON : Net.GUARD_OFF, sneaking));
+        }
+        if (ClientSetup.RCT.isDown() != healing) {
+            healing = !healing;
+            Net.toServer(new Net.Action(healing ? Net.RCT_ON : Net.RCT_OFF, sneaking));
         }
         ambientParticles(mc);
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
@@ -114,9 +118,9 @@ public final class ClientEvents {
     public static void fogColor(ViewportEvent.ComputeFogColor e) {
         int theme = insideDomain(Minecraft.getInstance());
         if (theme < 0) return;
-        e.setRed(theme == 1 ? 0.30F : 0.22F);
-        e.setGreen(theme == 1 ? 0.19F : 0.01F);
-        e.setBlue(theme == 1 ? 0.04F : 0.02F);
+        e.setRed(theme == 1 ? 0.92F : 0.22F);
+        e.setGreen(theme == 1 ? 0.93F : 0.01F);
+        e.setBlue(theme == 1 ? 0.95F : 0.02F);
     }
 
     @SubscribeEvent
@@ -132,6 +136,7 @@ public final class ClientEvents {
         java.util.Arrays.fill(LAST, 0);
         guarding = false;
         techniqueHeld = false;
+        healing = false;
         ClientHandler.POSES.clear();
         ClientHandler.HELD.clear();
         ClientHandler.VISUALS.clear();

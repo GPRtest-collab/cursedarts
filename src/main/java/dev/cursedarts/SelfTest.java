@@ -67,6 +67,7 @@ final class SelfTest {
             check(level.getBlockState(base.offset(0, -1, 3)).isAir(), "hole was not restored");
             check(!level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "floor was not restored");
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty");
+            check(event.getServer().getAdvancements().getAdvancement(CursedArts.id("rct")) != null, "rct advancement missing");
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;

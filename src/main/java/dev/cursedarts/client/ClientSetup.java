@@ -29,6 +29,7 @@ public final class ClientSetup {
     static final KeyMapping GRAB = key("grab", GLFW.GLFW_KEY_G);
     static final KeyMapping CYCLE = key("cycle", GLFW.GLFW_KEY_X);
     static final KeyMapping DOMAIN = key("domain", GLFW.GLFW_KEY_Y);
+    static final KeyMapping RCT = key("rct", GLFW.GLFW_KEY_H);
 
     private static KeyMapping key(String name, int code) {
         return new KeyMapping("key.cursedarts." + name, KeyConflictContext.IN_GAME,
@@ -46,6 +47,7 @@ public final class ClientSetup {
         e.register(GUARD);
         e.register(CYCLE);
         e.register(DOMAIN);
+        e.register(RCT);
     }
 
     @SubscribeEvent
@@ -66,6 +68,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModContent.DOMAIN.get(), DomainRenderer::new);
         e.registerEntityRenderer(ModContent.PACHINKO_BALL.get(), GambleRenderers.Ball::new);
         e.registerEntityRenderer(ModContent.DOORS.get(), GambleRenderers.Doors::new);
+        e.registerEntityRenderer(ModContent.SEVERED_LIMB.get(), SeveredLimbRenderer::new);
     }
 
     @SubscribeEvent
