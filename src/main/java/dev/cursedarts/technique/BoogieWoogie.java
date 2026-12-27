@@ -15,16 +15,19 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Перехлоп: хлопок меняет местами носителей проклятой энергии. */
-public class Clapshift implements Technique {
+/** Boogie Woogie: хлопок меняет местами носителей проклятой энергии. */
+public class BoogieWoogie implements Technique {
     private static final double RANGE = 32;
     private static final float ARM_COST = 15;
 
     @Override
-    public String id() { return "clapshift"; }
+    public String id() { return "boogie_woogie"; }
+
+    @Override
+    public java.util.List<String> abilities() { return java.util.List.of("swap"); }
 
     public static boolean hasCursedEnergy(Entity e) {
-        if (e instanceof InfusedBlockEntity) return true;
+        if (e instanceof InfusedBlockEntity block) return block.infused();
         if (e instanceof EnderDragon || !(e instanceof LivingEntity living) || !living.isAlive()) return false;
         return e instanceof Player || e instanceof Enemy || !CEData.of(living).technique().isEmpty();
     }
@@ -35,7 +38,7 @@ public class Clapshift implements Technique {
         Vec3 look = player.getLookAngle();
         Entity best = null;
         double bestScore = 0.97;
-        for (Entity e : player.level().getEntities(player, player.getBoundingBox().inflate(RANGE), Clapshift::hasCursedEnergy)) {
+        for (Entity e : player.level().getEntities(player, player.getBoundingBox().inflate(RANGE), BoogieWoogie::hasCursedEnergy)) {
             if (e.getId() == exclude || e.isSpectator()) continue;
             Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
             double dist = to.length();
@@ -51,7 +54,7 @@ public class Clapshift implements Technique {
     }
 
     @Override
-    public void use(ServerPlayer player, boolean sneaking) {
+    public void use(ServerPlayer player, int ability, boolean sneaking) {
         CEData data = CEData.of(player);
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
@@ -73,7 +76,7 @@ public class Clapshift implements Technique {
         if (sneaking && first == null) {
             data.setInt("mark", target.getId());
             data.setLong("markUntil", now + 100);
-            Effects.burst(level, ModContent.CE_SPARK.get(), target.getBoundingBox().getCenter(), 20, 0.4, 0.05);
+            Effects.burst(level, Effects.spark(data.color()), target.getBoundingBox().getCenter(), 20, 0.4, 0.05);
             message(player, "marked");
             return;
         }
@@ -105,9 +108,12 @@ public class Clapshift implements Technique {
 
     private static void clap(LivingEntity who) {
         Net.animate(who, "clap");
-        Effects.sound(who, SoundEvents.PLAYER_ATTACK_STRONG, 2.0F, 1.9F);
-        Vec3 hands = who.getEyePosition().add(who.getLookAngle().scale(0.6)).add(0, -0.35, 0);
-        Effects.ring((ServerLevel) who.level(), ModContent.CE_SPARK.get(), hands, who.getLookAngle(), 0.15);
+        Effects.sound(who, ModContent.CLAP.get(), 2.0F, 0.95F + who.getRandom().nextFloat() * 0.1F);
+        ServerLevel level = (ServerLevel) who.level();
+        Vec3 hands = who.getEyePosition().add(who.getLookAngle().scale(0.9)).add(0, -0.35, 0);
+        Effects.airRing(level, hands, who.getLookAngle(), 1.1F);
+        Effects.burst(level, Effects.spark(CEData.DEFAULT_BLUE), hands, 14, 0.08, 0.18);
+        Effects.burst(level, Effects.flame(CEData.DEFAULT_BLUE), hands, 8, 0.12, 0.04);
     }
 
     /** Ищет чуть выше точки свободное место под хитбокс сущности. */
@@ -150,8 +156,8 @@ public class Clapshift implements Technique {
 
     private static void puff(ServerLevel level, Entity e) {
         Vec3 c = e.getBoundingBox().getCenter();
-        Effects.burst(level, ModContent.CE_FLAME.get(), c, 30, e.getBbWidth() * 0.5, 0.05);
-        Effects.burst(level, ModContent.CE_SPARK.get(), c, 10, 0.2, 0.4);
+        Effects.burst(level, Effects.flame(CEData.DEFAULT_BLUE), c, 30, e.getBbWidth() * 0.5, 0.05);
+        Effects.burst(level, Effects.spark(CEData.DEFAULT_BLUE), c, 10, 0.2, 0.4);
     }
 
     private static void message(ServerPlayer p, String key) {

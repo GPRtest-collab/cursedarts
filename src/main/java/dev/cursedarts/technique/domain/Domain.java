@@ -1,0 +1,23 @@
+package dev.cursedarts.technique.domain;
+
+import dev.cursedarts.entity.DomainEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.List;
+
+/** Основа расширения территории: барьер и гарантированное попадание. Новая территория = новый наследник. */
+public abstract class Domain {
+    public abstract float radius();
+    public abstract int duration();
+    public abstract float cost();
+    public abstract int color();
+
+    /** Ключ названия: domain.cursedarts.<id>. */
+    public abstract String id();
+
+    /** Как часто срабатывает гарантированное попадание, в тиках. */
+    public int interval() { return 10; }
+
+    public abstract void sureHit(ServerLevel level, DomainEntity domain, LivingEntity owner, List<LivingEntity> targets);
+}

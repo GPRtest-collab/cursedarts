@@ -28,6 +28,10 @@ public final class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         if (ClientHandler.shakeTicks > 0) ClientHandler.shakeTicks--;
+        if (ClientHandler.pendingSettings != null && mc.screen == null) {
+            mc.setScreen(new SettingsScreen(ClientHandler.pendingSettings));
+            ClientHandler.pendingSettings = null;
+        }
 
         boolean sneaking = mc.player.isShiftKeyDown();
         KeyMapping[] charge = {ClientSetup.RIGHT, ClientSetup.LEFT, ClientSetup.LEGS};
@@ -38,6 +42,8 @@ public final class ClientEvents {
                 Net.toServer(new Net.Charge(i, mode));
             }
         }
+        while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
+        while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
         while (ClientSetup.LEAP.consumeClick()) Net.toServer(new Net.Action(Net.LEAP, sneaking));
         while (ClientSetup.TECHNIQUE.consumeClick()) Net.toServer(new Net.Action(Net.TECHNIQUE, sneaking));
         while (ClientSetup.GRAB.consumeClick()) Net.toServer(new Net.Action(Net.GRAB_THROW, sneaking));
@@ -47,6 +53,9 @@ public final class ClientEvents {
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         java.util.Arrays.fill(LAST, 0);
         ClientHandler.HELD.clear();
+        ClientHandler.VISUALS.clear();
+        ClientHandler.pendingSettings = null;
+        Aura.clear();
         ClientHandler.shakeTicks = 0;
     }
 

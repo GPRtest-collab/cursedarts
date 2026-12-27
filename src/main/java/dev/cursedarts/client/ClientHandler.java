@@ -22,7 +22,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class ClientHandler {
-    static Net.Sync data = new Net.Sync(0, 1, 0, 0, 0, "");
+    static Net.Sync data = new Net.Sync(0, 1, 0, 0, 0, "", 0, false, 0x2FA8FF);
+    static final Map<Integer, Net.Visual> VISUALS = new HashMap<>();
+    static Net.Settings pendingSettings;
     static final Map<Integer, BlockState> HELD = new HashMap<>();
     static float shakeStrength;
     static int shakeTicks;
@@ -30,9 +32,13 @@ public final class ClientHandler {
     public static void sync(Net.Sync m) { data = m; }
 
     public static void visual(Net.Visual m) {
+        VISUALS.put(m.entity(), m);
         if (m.heldBlock() == 0) HELD.remove(m.entity());
         else HELD.put(m.entity(), Block.stateById(m.heldBlock()));
     }
+
+    /** Меню открывается из клиентского тика, когда закончится экран загрузки. */
+    public static void openSettings(Net.Settings m) { pendingSettings = m; }
 
     public static void shake(Net.Shake m) {
         shakeStrength = m.strength();

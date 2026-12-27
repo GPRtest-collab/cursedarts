@@ -12,23 +12,26 @@ public final class MobAbilities {
     public static void roll(Mob mob) {
         if (!(mob instanceof Enemy) || !mob.canChangeDimensions()) return; // боссов не трогаем
         CEData data = CEData.of(mob);
-        if (data.flag("rolled")) return;
+        if (data.flag("rolled") || mob.getServer() == null) return;
         data.setFlag("rolled", true);
         float r = mob.getRandom().nextFloat();
-        if (r < CEConfig.MOB_TECHNIQUE_CHANCE.get()) data.setTechnique("clapshift");
+        data.setColor(CEData.CURSE_PURPLE);
+        boolean allowed = WorldSettings.get(mob.getServer()).mobTechniques;
+        if (allowed && r < CEConfig.MOB_TECHNIQUE_CHANCE.get()) data.setTechnique(mob.getRandom().nextFloat() < 0.65F ? "boogie_woogie" : "shrine");
         else if (r < CEConfig.MOB_TECHNIQUE_CHANCE.get() + CEConfig.MOB_REINFORCE_CHANCE.get()) data.setFlag("reinforced", true);
     }
 
     public static void tick(Mob mob) {
         CEData data = CEData.of(mob);
         String id = data.technique();
+        if (!id.isEmpty() && mob.getServer() != null && !WorldSettings.get(mob.getServer()).mobTechniques) id = "";
         boolean reinforced = data.flag("reinforced") || !id.isEmpty();
         if (!reinforced) return;
         ServerLevel level = (ServerLevel) mob.level();
         long now = level.getGameTime();
 
         if (now % 4 == 0) {
-            Effects.burst(level, ModContent.CE_FLAME.get(), mob.position().add(0, mob.getBbHeight() * 0.5, 0),
+            Effects.burst(level, Effects.flame(data.color()), mob.position().add(0, mob.getBbHeight() * 0.5, 0),
                     2, mob.getBbWidth() * 0.4, 0.01);
         }
         LivingEntity target = mob.getTarget();
@@ -44,8 +47,8 @@ public final class MobAbilities {
         long followAt = data.getLong("followAt");
         if (followAt != 0 && now >= followAt) {
             data.setLong("followAt", 0);
-            if (level.getEntity(data.getInt("followBlock")) instanceof InfusedBlockEntity block && !id.isEmpty()) {
-                Clapshift.swap(mob, block);
+            if (level.getEntity(data.getInt("followBlock")) instanceof InfusedBlockEntity block && id.equals("boogie_woogie")) {
+                BoogieWoogie.swap(mob, block);
             }
         }
 

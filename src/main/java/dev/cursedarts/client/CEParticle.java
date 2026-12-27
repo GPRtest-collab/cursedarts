@@ -2,7 +2,7 @@ package dev.cursedarts.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.core.particles.SimpleParticleType;
+import dev.cursedarts.core.CEOptions;
 
 final class CEParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
@@ -38,11 +38,13 @@ final class CEParticle extends TextureSheetParticle {
     @Override
     protected int getLightColor(float partialTick) { return 0xF000F0; }
 
-    record Provider(SpriteSet sprites, boolean spark) implements ParticleProvider<SimpleParticleType> {
+    record Provider(SpriteSet sprites, boolean spark) implements ParticleProvider<CEOptions> {
         @Override
-        public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
+        public Particle createParticle(CEOptions type, ClientLevel level, double x, double y, double z,
                                        double dx, double dy, double dz) {
-            return new CEParticle(level, x, y, z, dx, dy, dz, sprites, spark);
+            CEParticle p = new CEParticle(level, x, y, z, dx, dy, dz, sprites, spark);
+            p.setColor((type.color() >> 16 & 255) / 255F, (type.color() >> 8 & 255) / 255F, (type.color() & 255) / 255F);
+            return p;
         }
     }
 }

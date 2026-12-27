@@ -31,11 +31,11 @@ final class SparkBoltRenderer extends EntityRenderer<SparkBoltEntity> {
 
         Matrix4f m = pose.last().pose();
         VertexConsumer core = buffer.getBuffer(BoltRenderType.CORE);
-        for (Segment s : segments) prism(core, m, s, s.width(), 0.04F, 0.0F, 0.09F, 1.0F);
+        for (Segment s : segments) prism(core, m, s, s.width(), 0.06F, 0.0F, 0.01F, 1.0F);
         VertexConsumer glow = buffer.getBuffer(BoltRenderType.GLOW);
         for (Segment s : segments) {
-            prism(glow, m, s, s.width() * 2.0F, 0.1F, 0.95F, 0.85F, 0.35F * life);
-            prism(glow, m, s, s.width() * 3.2F, 0.45F, 0.2F, 1.0F, 0.15F * life);
+            prism(glow, m, s, s.width() * 2.0F, 1.0F, 0.08F, 0.12F, 0.5F * life);
+            prism(glow, m, s, s.width() * 3.2F, 0.75F, 0.0F, 0.02F, 0.3F * life);
         }
     }
 

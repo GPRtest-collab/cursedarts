@@ -1,7 +1,6 @@
 package dev.cursedarts.core;
 
 import dev.cursedarts.net.Net;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -24,8 +23,8 @@ public final class Movement {
         data.setInt("leapPower", (int) charge);
 
         Effects.breakGround(level, player, player.blockPosition(), 1.2 + charge / 60.0);
-        Effects.burst(level, ModContent.CE_FLAME.get(), player.position(), 30, 0.4, 0.2);
-        Effects.ring(level, ParticleTypes.CLOUD, player.position().add(0, 0.15, 0), new Vec3(0, 1, 0), 0.8);
+        Effects.burst(level, Effects.flame(data.color()), player.position(), 30, 0.4, 0.2);
+        Effects.airRing(level, player.position().add(0, 0.15, 0), new Vec3(0, 1, 0), 2.0F);
         Effects.sound(player, SoundEvents.GENERIC_EXPLODE, 0.6F, 1.6F);
         Net.animate(player, "dash");
     }
@@ -37,7 +36,7 @@ public final class Movement {
         if (start == 0) return;
         long age = entity.level().getGameTime() - start;
         ServerLevel level = (ServerLevel) entity.level();
-        if (age < 10) Effects.burst(level, ModContent.CE_SPARK.get(), entity.position(), 4, 0.2, 0.05);
+        if (age < 10) Effects.burst(level, Effects.spark(data.color()), entity.position(), 4, 0.2, 0.05);
         if (age > 6 && (entity.onGround() || entity.isInWater() || age > 200)) {
             data.setLong("leapStart", 0);
             if (!entity.onGround()) return;

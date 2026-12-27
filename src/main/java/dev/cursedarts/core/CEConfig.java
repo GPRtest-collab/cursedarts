@@ -4,17 +4,16 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class CEConfig {
     public static final ForgeConfigSpec SPEC;
-    public static final ForgeConfigSpec.DoubleValue SPARK_CHANCE, MOB_TECHNIQUE_CHANCE, MOB_REINFORCE_CHANCE;
+    public static final ForgeConfigSpec.DoubleValue SPARK_CHANCE, MOB_TECHNIQUE_CHANCE, MOB_REINFORCE_CHANCE, CHARGE_COST;
     public static final ForgeConfigSpec.IntValue MAX_CE;
-    public static final ForgeConfigSpec.BooleanValue GROUND_DAMAGE;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
-        MAX_CE = b.comment("Запас проклятой энергии").defineInRange("maxCe", 300, 100, 10000);
-        SPARK_CHANCE = b.comment("Базовый шанс чёрного разряда").defineInRange("sparkChance", 0.05, 0.0, 1.0);
+        MAX_CE = b.comment("Запас проклятой энергии (без Realistic Death)").defineInRange("maxCe", 300, 100, 2000);
+        CHARGE_COST = b.comment("Сколько CE стоит 1 единица заряда части тела (полный заряд = 100 единиц)").defineInRange("chargeCost", 0.35, 0.05, 5.0);
+        SPARK_CHANCE = b.comment("Базовый шанс Black Flash").defineInRange("sparkChance", 0.05, 0.0, 1.0);
         MOB_TECHNIQUE_CHANCE = b.comment("Шанс, что враждебный моб получит технику").defineInRange("mobTechniqueChance", 0.05, 0.0, 1.0);
         MOB_REINFORCE_CHANCE = b.comment("Шанс, что враждебный моб будет усиливать удары CE").defineInRange("mobReinforceChance", 0.08, 0.0, 1.0);
-        GROUND_DAMAGE = b.comment("Повреждать ли землю при рывках").define("groundDamage", true);
         SPEC = b.build();
     }
 }

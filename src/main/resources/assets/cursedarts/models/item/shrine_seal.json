@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "cursedarts:item/clap_seal"
+    "layer0": "cursedarts:item/shrine_seal"
   }
 }

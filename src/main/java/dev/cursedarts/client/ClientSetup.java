@@ -26,6 +26,8 @@ public final class ClientSetup {
     static final KeyMapping LEAP = key("leap", GLFW.GLFW_KEY_V);
     static final KeyMapping TECHNIQUE = key("technique", GLFW.GLFW_KEY_B);
     static final KeyMapping GRAB = key("grab", GLFW.GLFW_KEY_G);
+    static final KeyMapping CYCLE = key("cycle", GLFW.GLFW_KEY_X);
+    static final KeyMapping DOMAIN = key("domain", GLFW.GLFW_KEY_Y);
 
     private static KeyMapping key(String name, int code) {
         return new KeyMapping("key.cursedarts." + name, KeyConflictContext.IN_GAME,
@@ -40,6 +42,8 @@ public final class ClientSetup {
         e.register(LEAP);
         e.register(TECHNIQUE);
         e.register(GRAB);
+        e.register(CYCLE);
+        e.register(DOMAIN);
     }
 
     @SubscribeEvent
@@ -52,13 +56,20 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(ModContent.INFUSED_BLOCK.get(), InfusedBlockRenderer::new);
         e.registerEntityRenderer(ModContent.SPARK_BOLT.get(), SparkBoltRenderer::new);
+        e.registerEntityRenderer(ModContent.RING.get(), ShapeRenderers.Ring::new);
+        e.registerEntityRenderer(ModContent.SLASH.get(), ShapeRenderers.Slash::new);
+        e.registerEntityRenderer(ModContent.FLAME_ARROW.get(), ShapeRenderers.Arrow::new);
+        e.registerEntityRenderer(ModContent.DOMAIN.get(), ShapeRenderers.Sphere::new);
     }
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.AddLayers e) {
         for (String skin : e.getSkins()) {
             PlayerRenderer renderer = e.getSkin(skin);
-            if (renderer != null) renderer.addLayer(new HeldBlockLayer(renderer));
+            if (renderer != null) {
+                renderer.addLayer(new HeldBlockLayer(renderer));
+                renderer.addLayer(new Aura.Layer(renderer));
+            }
         }
     }
 

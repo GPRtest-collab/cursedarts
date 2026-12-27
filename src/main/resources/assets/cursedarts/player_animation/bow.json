@@ -1,0 +1,114 @@
+{
+  "version": 3,
+  "name": "bow",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 18,
+    "stopTick": 22,
+    "isLoop": false,
+    "returnTick": 0,
+    "nsfw": false,
+    "degrees": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 5,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -90,
+          "yaw": 5,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 5,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -90,
+          "yaw": 45,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 5,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 0,
+          "yaw": 35,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 12,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -92,
+          "yaw": 5,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 12,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -88,
+          "yaw": 60,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 12,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 0,
+          "yaw": 38,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 14,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -70,
+          "yaw": 80,
+          "roll": 10
+        }
+      },
+      {
+        "tick": 14,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -95,
+          "yaw": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

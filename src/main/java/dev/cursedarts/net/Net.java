@@ -6,7 +6,9 @@ import dev.cursedarts.core.*;
 import dev.cursedarts.technique.BlockThrow;
 import dev.cursedarts.technique.Technique;
 import dev.cursedarts.technique.Techniques;
+import dev.cursedarts.technique.domain.Domains;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
@@ -22,16 +24,19 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "1", "1"::equals, "1"::equals);
+            CursedArts.id("main"), () -> "2", "2"::equals, "2"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
-    public record Sync(float ce, float maxCe, float right, float left, float legs, String technique) {}
-    public record Visual(int entity, int heldBlock) {}
+    public record Sync(float ce, float maxCe, float right, float left, float legs, String technique, int ability,
+                       boolean curse, int color) {}
+    public record Visual(int entity, int heldBlock, float right, float left, float legs, int color) {}
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
+    /** open=true: сервер просит открыть меню; от клиента: сохранить. */
+    public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath) {}
 
-    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2;
+    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4;
 
     public static void register() {
         Optional<NetworkDirection> toServer = Optional.of(NetworkDirection.PLAY_TO_SERVER);
@@ -44,12 +49,15 @@ public final class Net {
                 b -> new Action(b.readVarInt(), b.readBoolean()), Net::onAction, toServer);
         CHANNEL.registerMessage(2, Sync.class,
                 (m, b) -> { b.writeFloat(m.ce()); b.writeFloat(m.maxCe()); b.writeFloat(m.right());
-                    b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeUtf(m.technique()); },
-                b -> new Sync(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf()),
+                    b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeUtf(m.technique()); b.writeVarInt(m.ability());
+                    b.writeBoolean(m.curse()); b.writeInt(m.color()); },
+                b -> new Sync(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf(),
+                        b.readVarInt(), b.readBoolean(), b.readInt()),
                 (m, c) -> client(c, () -> ClientHandler.sync(m)), toClient);
         CHANNEL.registerMessage(3, Visual.class,
-                (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); },
-                b -> new Visual(b.readVarInt(), b.readVarInt()),
+                (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); b.writeFloat(m.right());
+                    b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeInt(m.color()); },
+                b -> new Visual(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt()),
                 (m, c) -> client(c, () -> ClientHandler.visual(m)), toClient);
         CHANNEL.registerMessage(4, Animate.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeUtf(m.name()); },
@@ -59,10 +67,33 @@ public final class Net {
                 (m, b) -> { b.writeFloat(m.strength()); b.writeVarInt(m.ticks()); },
                 b -> new Shake(b.readFloat(), b.readVarInt()),
                 (m, c) -> client(c, () -> ClientHandler.shake(m)), toClient);
+        CHANNEL.registerMessage(6, Settings.class,
+                (m, b) -> { b.writeBoolean(m.mobTechniques()); b.writeBoolean(m.groundDamage()); b.writeBoolean(m.realisticDeath()); },
+                b -> new Settings(b.readBoolean(), b.readBoolean(), b.readBoolean()), Net::onSettings);
     }
 
     private static void client(Supplier<NetworkEvent.Context> ctx, Runnable task) {
         ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> task.run()));
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onSettings(Settings m, Supplier<NetworkEvent.Context> ctx) {
+        if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_CLIENT) {
+            client(ctx, () -> ClientHandler.openSettings(m));
+            return;
+        }
+        ctx.get().enqueueWork(() -> {
+            ServerPlayer p = ctx.get().getSender();
+            if (p == null || !WorldSettings.canEdit(p)) return;
+            WorldSettings s = WorldSettings.get(p.server);
+            s.configured = true;
+            s.mobTechniques = m.mobTechniques();
+            s.groundDamage = m.groundDamage();
+            s.realisticDeath = m.realisticDeath();
+            s.setDirty();
+            p.server.getPlayerList().getPlayers().forEach(Progression::update);
+            p.sendSystemMessage(Component.translatable("message.cursedarts.settings_saved"));
+        });
         ctx.get().setPacketHandled(true);
     }
 
@@ -79,12 +110,20 @@ public final class Net {
         ctx.get().enqueueWork(() -> {
             ServerPlayer p = ctx.get().getSender();
             if (p == null || p.isSpectator() || !p.isAlive()) return;
+            CEData data = CEData.of(p);
+            Technique t = Techniques.get(data.technique());
             switch (m.action()) {
                 case LEAP -> Movement.leap(p);
                 case TECHNIQUE -> {
-                    Technique t = Techniques.get(CEData.of(p).technique());
-                    if (t != null) t.use(p, m.sneaking());
+                    if (t != null) t.use(p, data.getInt("ability") % t.abilities().size(), m.sneaking());
                 }
+                case CYCLE -> {
+                    if (t == null) return;
+                    int next = (data.getInt("ability") + 1) % t.abilities().size();
+                    data.setInt("ability", next);
+                    p.displayClientMessage(Component.translatable("ability.cursedarts." + t.abilities().get(next)), true);
+                }
+                case DOMAIN -> Domains.expand(p);
                 case GRAB_THROW -> BlockThrow.grabOrThrow(p);
                 default -> {}
             }
@@ -94,14 +133,22 @@ public final class Net {
 
     public static void toServer(Object msg) { CHANNEL.sendToServer(msg); }
 
+    public static void openSettings(ServerPlayer p) {
+        WorldSettings s = WorldSettings.get(p.server);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Settings(s.mobTechniques, s.groundDamage, s.realisticDeath));
+    }
+
     public static void sync(ServerPlayer p) {
         CEData d = CEData.of(p);
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Sync(d.ce(), CEConfig.MAX_CE.get(),
-                d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS), d.technique()));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Sync(d.ce(), d.maxCe(),
+                d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS), d.technique(),
+                d.getInt("ability"), d.curse(), d.color()));
     }
 
     public static void syncVisual(LivingEntity e) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), new Visual(e.getId(), CEData.of(e).heldBlockId()));
+        CEData d = CEData.of(e);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), new Visual(e.getId(), d.heldBlockId(),
+                d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS), d.color()));
     }
 
     public static void animate(LivingEntity e, String name) {

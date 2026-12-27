@@ -1,7 +1,6 @@
 package dev.cursedarts.core;
 
 import dev.cursedarts.net.Net;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,8 +44,8 @@ public final class Combat {
         if (spark) {
             result *= 2.5F;
             data.setLong("zoneUntil", now + 200);
-            data.setCe(data.ce() + CEConfig.MAX_CE.get() * 0.25F);
-            Effects.spark(level, hit, dir);
+            data.setCe(data.ce() + data.maxCe() * 0.25F);
+            Effects.blackFlash(level, hit, dir);
             Effects.sound(target, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5F, 0.6F);
             Effects.sound(target, SoundEvents.GENERIC_EXPLODE, 0.8F, 1.4F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3));
@@ -54,9 +53,9 @@ public final class Combat {
                 sp.displayClientMessage(Component.translatable("message.cursedarts.spark"), true);
             }
         } else {
-            Effects.burst(level, ModContent.CE_FLAME.get(), hit, 25, 0.25, 0.15);
-            Effects.burst(level, ModContent.CE_SPARK.get(), hit, 12, 0.2, 0.35);
-            Effects.ring(level, ParticleTypes.POOF, hit, dir, 0.4);
+            Effects.burst(level, Effects.flame(data.color()), hit, 25, 0.25, 0.15);
+            Effects.burst(level, Effects.spark(data.color()), hit, 12, 0.2, 0.35);
+            Effects.airRing(level, hit, dir, 0.9F);
             Effects.sound(target, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2F, 0.6F);
         }
         Net.animate(attacker, kick ? "kick" : part == BodyPart.RIGHT_ARM ? "punch_right" : "punch_left");

@@ -17,6 +17,15 @@ abstract class BoltRenderType extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    /** Полупрозрачный слой: работает и для чёрного цвета, виден изнутри. */
+    static final RenderType SHELL = create("cursedarts_shell", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS, 4096, false, true, CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
     static final RenderType GLOW = create("cursedarts_bolt_glow", DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS, 1536, false, true, CompositeState.builder()
                     .setShaderState(POSITION_COLOR_SHADER)

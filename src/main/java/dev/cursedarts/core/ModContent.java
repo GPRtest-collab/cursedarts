@@ -1,10 +1,11 @@
 package dev.cursedarts.core;
 
+import com.mojang.serialization.Codec;
 import dev.cursedarts.CursedArts;
-import dev.cursedarts.entity.InfusedBlockEntity;
-import dev.cursedarts.entity.SparkBoltEntity;
+import dev.cursedarts.entity.*;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -19,26 +20,59 @@ public final class ModContent {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, CursedArts.MODID);
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, CursedArts.MODID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, CursedArts.MODID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, CursedArts.MODID);
 
-    public static final RegistryObject<EntityType<InfusedBlockEntity>> INFUSED_BLOCK = ENTITIES.register("infused_block",
-            () -> EntityType.Builder.<InfusedBlockEntity>of(InfusedBlockEntity::new, MobCategory.MISC)
-                    .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1).build("infused_block"));
-    public static final RegistryObject<EntityType<SparkBoltEntity>> SPARK_BOLT = ENTITIES.register("spark_bolt",
-            () -> EntityType.Builder.<SparkBoltEntity>of(SparkBoltEntity::new, MobCategory.MISC)
-                    .sized(0.1F, 0.1F).clientTrackingRange(8).updateInterval(20).noSave().build("spark_bolt"));
+    public static final RegistryObject<EntityType<InfusedBlockEntity>> INFUSED_BLOCK =
+            entity("infused_block", InfusedBlockEntity::new, 0.4F, 1, true);
+    public static final RegistryObject<EntityType<SparkBoltEntity>> SPARK_BOLT = entity("spark_bolt", SparkBoltEntity::new, 0.1F, 20, false);
+    public static final RegistryObject<EntityType<RingEntity>> RING = entity("air_ring", RingEntity::new, 0.1F, 20, false);
+    public static final RegistryObject<EntityType<SlashEntity>> SLASH = entity("slash", SlashEntity::new, 0.1F, 10, false);
+    public static final RegistryObject<EntityType<FlameArrowEntity>> FLAME_ARROW = entity("flame_arrow", FlameArrowEntity::new, 0.3F, 1, false);
+    public static final RegistryObject<EntityType<DomainEntity>> DOMAIN = entity("domain", DomainEntity::new, 0.1F, 20, false);
 
-    public static final RegistryObject<SimpleParticleType> CE_FLAME = PARTICLES.register("ce_flame", () -> new SimpleParticleType(false));
-    public static final RegistryObject<SimpleParticleType> CE_SPARK = PARTICLES.register("ce_spark", () -> new SimpleParticleType(true));
+    public static final RegistryObject<ParticleType<CEOptions>> CE_FLAME = particle("ce_flame");
+    public static final RegistryObject<ParticleType<CEOptions>> CE_SPARK = particle("ce_spark");
 
-    public static final RegistryObject<Item> CLAP_SEAL = ITEMS.register("clap_seal",
-            () -> new TechniqueSealItem("clapshift", new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<SoundEvent> CLAP = SOUNDS.register("clap",
+            () -> SoundEvent.createVariableRangeEvent(CursedArts.id("clap")));
+
+    public static final RegistryObject<Item> BOOGIE_WOOGIE_SEAL = seal("boogie_woogie");
+    public static final RegistryObject<Item> SHRINE_SEAL = seal("shrine");
+
+    private static <T extends Entity> RegistryObject<EntityType<T>> entity(String name, EntityType.EntityFactory<T> factory,
+                                                                          float size, int interval, boolean save) {
+        return ENTITIES.register(name, () -> {
+            EntityType.Builder<T> b = EntityType.Builder.of(factory, MobCategory.MISC)
+                    .sized(size, size).clientTrackingRange(8).updateInterval(interval);
+            if (!save) b.noSave();
+            return b.build(name);
+        });
+    }
+
+    private static RegistryObject<ParticleType<CEOptions>> particle(String name) {
+        return PARTICLES.register(name, () -> new ParticleType<CEOptions>(true, CEOptions.DESERIALIZER) {
+            @Override
+            public Codec<CEOptions> codec() {
+                ParticleType<CEOptions> self = this;
+                return Codec.INT.xmap(c -> new CEOptions(self, c), CEOptions::color);
+            }
+        });
+    }
+
+    private static RegistryObject<Item> seal(String technique) {
+        return ITEMS.register(technique + "_seal", () -> new TechniqueSealItem(technique, new Item.Properties().stacksTo(1)));
+    }
 
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         PARTICLES.register(bus);
         ITEMS.register(bus);
+        SOUNDS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(CLAP_SEAL);
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(BOOGIE_WOOGIE_SEAL);
+                e.accept(SHRINE_SEAL);
+            }
         });
     }
 }

@@ -14,10 +14,17 @@ final class Hud {
         var d = ClientHandler.data;
 
         int x = 8, y = height - 62;
-        g.drawString(font, Component.translatable("hud.cursedarts.ce", (int) d.ce()), x, y - 11, 0x66F2E0);
-        bar(g, x, y, 100, 6, d.ce() / d.maxCe(), 0xFF2FD6C4);
+        g.drawString(font, Component.translatable("hud.cursedarts.ce", (int) d.ce(), (int) d.maxCe()), x, y - 11, 0xBFE6FF);
+        bar(g, x, y, 100, 6, d.ce() / d.maxCe(), 0xFF000000 | d.color());
+        if (d.curse()) g.drawString(font, Component.translatable("hud.cursedarts.curse"), x + 104, y - 1, 0xC77DFF);
         if (!d.technique().isEmpty()) {
-            g.drawString(font, Component.translatable("technique.cursedarts." + d.technique()), x, y - 22, 0xFFD166);
+            var name = Component.translatable("technique.cursedarts." + d.technique());
+            var technique = dev.cursedarts.technique.Techniques.get(d.technique());
+            if (technique != null && technique.abilities().size() > 1) {
+                name.append(": ").append(Component.translatable("ability.cursedarts."
+                        + technique.abilities().get(d.ability() % technique.abilities().size())));
+            }
+            g.drawString(font, name, x, y - 22, 0xFFD166);
         }
         part(g, font, "hud.cursedarts.left", d.left(), x, y + 10);
         part(g, font, "hud.cursedarts.right", d.right(), x, y + 22);
@@ -26,7 +33,7 @@ final class Hud {
 
     private static void part(GuiGraphics g, Font font, String key, float value, int x, int y) {
         g.drawString(font, Component.translatable(key), x, y, 0xFFFFFF);
-        bar(g, x + 46, y + 2, 54, 4, value / 100F, value > 75 ? 0xFFFFD166 : 0xFF7B5CFF);
+        bar(g, x + 46, y + 2, 54, 4, value / 100F, value >= 75 ? 0xFFFFFFFF : 0xFF000000 | ClientHandler.data.color());
     }
 
     private static void bar(GuiGraphics g, int x, int y, int w, int h, float fill, int color) {

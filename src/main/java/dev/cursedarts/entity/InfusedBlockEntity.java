@@ -1,5 +1,7 @@
 package dev.cursedarts.entity;
 
+import dev.cursedarts.core.CEData;
+import dev.cursedarts.core.CEOptions;
 import dev.cursedarts.core.ModContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -30,6 +32,8 @@ import net.minecraftforge.network.NetworkHooks;
 public class InfusedBlockEntity extends ThrowableProjectile {
     private static final EntityDataAccessor<BlockState> STATE =
             SynchedEntityData.defineId(InfusedBlockEntity.class, EntityDataSerializers.BLOCK_STATE);
+    private static final EntityDataAccessor<Boolean> INFUSED =
+            SynchedEntityData.defineId(InfusedBlockEntity.class, EntityDataSerializers.BOOLEAN);
     private float power;
 
     public InfusedBlockEntity(EntityType<? extends InfusedBlockEntity> type, Level level) {
@@ -39,20 +43,23 @@ public class InfusedBlockEntity extends ThrowableProjectile {
     @Override
     protected void defineSynchedData() {
         entityData.define(STATE, Blocks.STONE.defaultBlockState());
+        entityData.define(INFUSED, false);
     }
 
     public BlockState getBlockState() { return entityData.get(STATE); }
     public void setBlockState(BlockState s) { entityData.set(STATE, s); }
     public void setPower(float p) { power = p; }
+    public boolean infused() { return entityData.get(INFUSED); }
+    public void setInfused(boolean v) { entityData.set(INFUSED, v); }
 
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
-            level().addParticle(ModContent.CE_FLAME.get(), getX(), getY() + 0.2, getZ(), 0, 0, 0);
-            if (tickCount % 3 == 0) level().addParticle(ModContent.CE_SPARK.get(), getX(), getY() + 0.2, getZ(),
+        if (level().isClientSide && infused()) {
+            level().addParticle(new CEOptions(ModContent.CE_FLAME.get(), CEData.DEFAULT_BLUE), getX(), getY() + 0.2, getZ(), 0, 0, 0);
+            if (tickCount % 3 == 0) level().addParticle(new CEOptions(ModContent.CE_SPARK.get(), CEData.DEFAULT_BLUE), getX(), getY() + 0.2, getZ(),
                     random.nextGaussian() * 0.1, random.nextGaussian() * 0.1, random.nextGaussian() * 0.1);
-        } else if (tickCount > 200) {
+        } else if (!level().isClientSide && tickCount > 200) {
             drop();
         }
     }
@@ -113,6 +120,7 @@ public class InfusedBlockEntity extends ThrowableProjectile {
         super.addAdditionalSaveData(tag);
         tag.put("state", NbtUtils.writeBlockState(getBlockState()));
         tag.putFloat("power", power);
+        tag.putBoolean("infused", infused());
     }
 
     @Override
@@ -120,6 +128,7 @@ public class InfusedBlockEntity extends ThrowableProjectile {
         super.readAdditionalSaveData(tag);
         setBlockState(NbtUtils.readBlockState(level().holderLookup(Registries.BLOCK), tag.getCompound("state")));
         power = tag.getFloat("power");
+        setInfused(tag.getBoolean("infused"));
     }
 
     @Override

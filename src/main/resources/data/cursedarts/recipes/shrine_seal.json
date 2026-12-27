@@ -7,16 +7,16 @@
   ],
   "key": {
     "A": {
-      "item": "minecraft:amethyst_shard"
+      "item": "minecraft:flint"
     },
     "G": {
-      "item": "minecraft:gold_ingot"
+      "item": "minecraft:redstone"
     },
     "P": {
       "item": "minecraft:paper"
     }
   },
   "result": {
-    "item": "cursedarts:clap_seal"
+    "item": "cursedarts:shrine_seal"
   }
 }

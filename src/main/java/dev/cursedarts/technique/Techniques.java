@@ -9,7 +9,8 @@ public final class Techniques {
     private static final Map<String, Technique> ALL = new LinkedHashMap<>();
 
     public static void bootstrap() {
-        register(new Clapshift());
+        register(new BoogieWoogie());
+        register(new Shrine());
     }
 
     public static void register(Technique t) { ALL.put(t.id(), t); }
