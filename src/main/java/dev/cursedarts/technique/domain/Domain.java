@@ -16,6 +16,10 @@ public abstract class Domain {
     /** Ключ названия: domain.cursedarts.<id>. */
     public abstract String id();
 
+    /** Есть ли открытый вариант (без барьера). */
+    public boolean canBeOpen() { return false; }
+    public float openRadius() { return radius() * 1.7F; }
+
     /** Как часто срабатывает гарантированное попадание, в тиках. */
     public int interval() { return 10; }
 

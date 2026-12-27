@@ -1,0 +1,123 @@
+{
+  "version": 3,
+  "name": "guard",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 72000,
+    "stopTick": 72004,
+    "isLoop": false,
+    "returnTick": 0,
+    "nsfw": false,
+    "degrees": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "head": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 3,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -105,
+          "yaw": -35,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 3,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -105,
+          "yaw": 35,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 3,
+        "easing": "EASEOUTQUAD",
+        "head": {
+          "pitch": 8,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 3,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 6,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 71999,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -105,
+          "yaw": -35,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 71999,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -105,
+          "yaw": 35,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 71999,
+        "easing": "EASEOUTQUAD",
+        "head": {
+          "pitch": 8,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 71999,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 6,
+          "yaw": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

@@ -86,6 +86,7 @@ public final class BlockThrow {
         entity.setBlockState(state);
         entity.setPower(power);
         entity.setInfused(infused);
+        entity.setColor(CEData.of(owner).color());
         entity.setPos(at);
         entity.shoot(direction.x, direction.y, direction.z, speed, 0);
         level.addFreshEntity(entity);

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "front=false": {
+      "model": "cursedarts:block/domain_barrier"
+    },
+    "front=true": {
+      "model": "cursedarts:block/domain_barrier_front"
+    }
+  }
+}

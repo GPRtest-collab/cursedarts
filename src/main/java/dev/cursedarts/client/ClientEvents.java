@@ -4,6 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.cursedarts.CursedArts;
 import dev.cursedarts.core.BodyPart;
+import dev.cursedarts.core.CEOptions;
+import dev.cursedarts.core.ModContent;
+import dev.cursedarts.entity.DomainEntity;
 import dev.cursedarts.net.Net;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -21,6 +24,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = CursedArts.MODID, value = Dist.CLIENT)
 public final class ClientEvents {
     private static final int[] LAST = new int[BodyPart.values().length];
+    private static boolean guarding;
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
@@ -42,6 +46,11 @@ public final class ClientEvents {
                 Net.toServer(new Net.Charge(i, mode));
             }
         }
+        if (ClientSetup.GUARD.isDown() != guarding) {
+            guarding = !guarding;
+            Net.toServer(new Net.Action(guarding ? Net.GUARD_ON : Net.GUARD_OFF, sneaking));
+        }
+        ambientParticles(mc);
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
         while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
         while (ClientSetup.LEAP.consumeClick()) Net.toServer(new Net.Action(Net.LEAP, sneaking));
@@ -49,9 +58,70 @@ public final class ClientEvents {
         while (ClientSetup.GRAB.consumeClick()) Net.toServer(new Net.Action(Net.GRAB_THROW, sneaking));
     }
 
+    /** Частицы, исходящие от напитанных частей тела. */
+    private static void ambientParticles(Minecraft mc) {
+        if (mc.level == null || mc.isPaused()) return;
+        var random = mc.level.random;
+        for (var player : mc.level.players()) {
+            Net.Visual v = ClientHandler.VISUALS.get(player.getId());
+            if (v == null || player.isInvisible()) continue;
+            boolean self = player == mc.player && mc.options.getCameraType().isFirstPerson();
+            double yaw = Math.toRadians(player.yBodyRot);
+            double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
+            boolean full = v.right() >= 75 && v.left() >= 75 && v.legs() >= 75;
+            float[] charge = {v.right(), v.left(), v.legs()};
+            double[] side = {0.42, -0.42, 0};
+            double[] height = {0.85, 0.85, 0.25};
+            for (int i = 0; i < 3; i++) {
+                if (charge[i] < 15 || random.nextFloat() > charge[i] / (self ? 320F : 140F)) continue;
+                mc.level.addParticle(new CEOptions(ModContent.CE_SPARK.get(), v.color()),
+                        player.getX() + rx * side[i] + (random.nextDouble() - 0.5) * 0.25,
+                        player.getY() + height[i] + (random.nextDouble() - 0.5) * 0.3,
+                        player.getZ() + rz * side[i] + (random.nextDouble() - 0.5) * 0.25,
+                        (random.nextDouble() - 0.5) * 0.04, 0.05 + random.nextDouble() * 0.05, (random.nextDouble() - 0.5) * 0.04);
+            }
+            if (full && !self) { // всё тело: энергия поднимается спиралью
+                for (int i = 0; i < 3; i++) {
+                    double angle = player.tickCount * 0.45 + i * Math.PI * 2 / 3;
+                    double h = (player.tickCount * 0.09 + i * 0.6) % 2.0;
+                    mc.level.addParticle(new CEOptions(ModContent.CE_FLAME.get(), v.color()),
+                            player.getX() + Math.cos(angle) * 0.55, player.getY() + h, player.getZ() + Math.sin(angle) * 0.55,
+                            0, 0.04, 0);
+                }
+            }
+        }
+    }
+
+    /** Атмосфера внутри закрытой территории: красная дымка вместо неба. */
+    private static boolean insideDomain(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return false;
+        for (var e : mc.level.entitiesForRendering()) {
+            if (e instanceof DomainEntity d && !d.open() && d.tickCount > 20 && d.distanceTo(mc.player) < d.radius()) return true;
+        }
+        return false;
+    }
+
+    @SubscribeEvent
+    public static void fogColor(ViewportEvent.ComputeFogColor e) {
+        if (!insideDomain(Minecraft.getInstance())) return;
+        e.setRed(0.22F);
+        e.setGreen(0.01F);
+        e.setBlue(0.02F);
+    }
+
+    @SubscribeEvent
+    public static void fog(ViewportEvent.RenderFog e) {
+        if (!insideDomain(Minecraft.getInstance())) return;
+        e.setNearPlaneDistance(4);
+        e.setFarPlaneDistance(36);
+        e.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         java.util.Arrays.fill(LAST, 0);
+        guarding = false;
+        ClientHandler.GUARDING.clear();
         ClientHandler.HELD.clear();
         ClientHandler.VISUALS.clear();
         ClientHandler.pendingSettings = null;

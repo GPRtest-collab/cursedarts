@@ -81,7 +81,7 @@ public class BoogieWoogie implements Technique {
             return;
         }
         Entity a = first != null && hasCursedEnergy(first) && first.distanceTo(player) <= RANGE ? first : player;
-        if (swap(a, target)) {
+        if (swap(a, target, data.color())) {
             data.setLong("markUntil", 0);
             data.setCharge(BodyPart.RIGHT_ARM, data.charge(BodyPart.RIGHT_ARM) - ARM_COST);
             data.setCharge(BodyPart.LEFT_ARM, data.charge(BodyPart.LEFT_ARM) - ARM_COST);
@@ -100,20 +100,20 @@ public class BoogieWoogie implements Technique {
             // подтащить цель к другому монстру
             for (Mob ally : level.getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(16),
                     m -> m != mob && m != target && m.isAlive() && m instanceof Enemy)) {
-                if (ally.distanceTo(target) > 4 && swap(target, ally)) return;
+                if (ally.distanceTo(target) > 4 && swap(target, ally, Effects.colorOf(mob))) return;
             }
         }
-        swap(mob, target);
+        swap(mob, target, Effects.colorOf(mob));
     }
 
     private static void clap(LivingEntity who) {
         Net.animate(who, "clap");
-        Effects.sound(who, ModContent.CLAP.get(), 2.0F, 0.95F + who.getRandom().nextFloat() * 0.1F);
+        Effects.sound(who, SoundEvents.FIREWORK_ROCKET_BLAST, 2.0F, 1.1F + who.getRandom().nextFloat() * 0.1F);
         ServerLevel level = (ServerLevel) who.level();
         Vec3 hands = who.getEyePosition().add(who.getLookAngle().scale(0.9)).add(0, -0.35, 0);
         Effects.airRing(level, hands, who.getLookAngle(), 1.1F);
-        Effects.burst(level, Effects.spark(CEData.DEFAULT_BLUE), hands, 14, 0.08, 0.18);
-        Effects.burst(level, Effects.flame(CEData.DEFAULT_BLUE), hands, 8, 0.12, 0.04);
+        Effects.burst(level, Effects.spark(Effects.colorOf(who)), hands, 14, 0.08, 0.18);
+        Effects.burst(level, Effects.flame(Effects.colorOf(who)), hands, 8, 0.12, 0.04);
     }
 
     /** Ищет чуть выше точки свободное место под хитбокс сущности. */
@@ -125,7 +125,7 @@ public class BoogieWoogie implements Technique {
         return null;
     }
 
-    public static boolean swap(Entity a, Entity b) {
+    public static boolean swap(Entity a, Entity b, int color) {
         if (a == b || a.level() != b.level()) return false;
         Vec3 toA = freeSpot(a, b.position());
         Vec3 toB = freeSpot(b, a.position());
@@ -135,12 +135,12 @@ public class BoogieWoogie implements Technique {
         Vec3 velB = b.getDeltaMovement();
         // игрок забирает позицию блока, но не его скорость; блок сохраняет свою скорость
         boolean projectile = a instanceof InfusedBlockEntity || b instanceof InfusedBlockEntity;
-        puff(level, a);
-        puff(level, b);
+        puff(level, a, color);
+        puff(level, b, color);
         move(a, toA, projectile ? velA : velB);
         move(b, toB, projectile ? velB : velA);
-        puff(level, a);
-        puff(level, b);
+        puff(level, a, color);
+        puff(level, b, color);
         level.playSound(null, toA.x, toA.y, toA.z, SoundEvents.ENDERMAN_TELEPORT, a.getSoundSource(), 0.7F, 1.7F);
         level.playSound(null, toB.x, toB.y, toB.z, SoundEvents.ENDERMAN_TELEPORT, b.getSoundSource(), 0.7F, 1.7F);
         return true;
@@ -154,10 +154,10 @@ public class BoogieWoogie implements Technique {
         e.fallDistance = 0;
     }
 
-    private static void puff(ServerLevel level, Entity e) {
+    private static void puff(ServerLevel level, Entity e, int color) {
         Vec3 c = e.getBoundingBox().getCenter();
-        Effects.burst(level, Effects.flame(CEData.DEFAULT_BLUE), c, 30, e.getBbWidth() * 0.5, 0.05);
-        Effects.burst(level, Effects.spark(CEData.DEFAULT_BLUE), c, 10, 0.2, 0.4);
+        Effects.burst(level, Effects.flame(color), c, 30, e.getBbWidth() * 0.5, 0.05);
+        Effects.burst(level, Effects.spark(color), c, 10, 0.2, 0.4);
     }
 
     private static void message(ServerPlayer p, String key) {

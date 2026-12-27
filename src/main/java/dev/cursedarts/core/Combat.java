@@ -14,8 +14,10 @@ import net.minecraft.world.phys.Vec3;
 public final class Combat {
     private static final float MIN_CHARGE = 15;
 
-    /** Возвращает итоговый урон ближнего удара с учётом вложенной CE. */
-    public static float onMeleeHit(LivingEntity attacker, LivingEntity target, float damage) {
+    public record Hit(float damage, boolean cursed, boolean flash) {}
+
+    /** Итог ближнего удара с учётом вложенной CE. */
+    public static Hit onMeleeHit(LivingEntity attacker, LivingEntity target, float damage) {
         CEData data = CEData.of(attacker);
         boolean rightHanded = attacker.getMainArm() == HumanoidArm.RIGHT;
         BodyPart main = rightHanded ? BodyPart.RIGHT_ARM : BodyPart.LEFT_ARM;
@@ -25,7 +27,7 @@ public final class Combat {
         boolean kick = !attacker.onGround() && data.charge(BodyPart.LEGS) >= MIN_CHARGE;
         if (kick) part = BodyPart.LEGS;
         float charge = data.charge(part);
-        if (charge < MIN_CHARGE) return damage;
+        if (charge < MIN_CHARGE) return new Hit(damage, false, false);
 
         ServerLevel level = (ServerLevel) attacker.level();
         long now = level.getGameTime();
@@ -40,6 +42,10 @@ public final class Combat {
         Vec3 dir = target.position().subtract(attacker.position()).normalize();
         Vec3 hit = target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(dir.scale(target.getBbWidth() * 0.5));
         target.knockback(0.4 + charge / 100.0, -dir.x, -dir.z);
+        // в Anime Style удар отправляет цель в полёт, способный проломить стену
+        if (WorldSettings.get(level.getServer()).animeStyle && !CEData.of(target).flag("guard")) {
+            Impact.launch(target, attacker, dir, (spark ? 2.2 : 1.0) + charge / 100.0);
+        }
 
         if (spark) {
             result *= 2.5F;
@@ -59,6 +65,6 @@ public final class Combat {
             Effects.sound(target, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2F, 0.6F);
         }
         Net.animate(attacker, kick ? "kick" : part == BodyPart.RIGHT_ARM ? "punch_right" : "punch_left");
-        return result;
+        return new Hit(result, true, spark);
     }
 }

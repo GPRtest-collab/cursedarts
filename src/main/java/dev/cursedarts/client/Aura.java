@@ -90,6 +90,18 @@ public final class Aura {
             float time = player.level().getGameTime() % 100000 + partialTick;
             ModelPart[] parts = {model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
             float[] charge = {v.right(), v.left(), v.legs(), v.legs()};
+            if (v.right() >= 75 && v.left() >= 75 && v.legs() >= 75) { // тело покрыто целиком
+                pose.pushPose();
+                model.body.translateAndRotate(pose);
+                limbShell(pose, buffer, -4, 4, 0, 12, v.color(), 0.8F, time);
+                pose.popPose();
+                pose.pushPose();
+                model.head.translateAndRotate(pose);
+                VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
+                float grow = 0.7F + Mth.sin(time * 0.7F) * 0.2F;
+                shell(c, pose.last().pose(), -4 - grow, -8 - grow, -4 - grow, 4 + grow, grow, 4 + grow, v.color(), 0.2F);
+                pose.popPose();
+            }
             for (int i = 0; i < 4; i++) {
                 if (charge[i] < MIN_CHARGE) continue;
                 pose.pushPose();

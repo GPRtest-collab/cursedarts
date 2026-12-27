@@ -2,7 +2,6 @@ package dev.cursedarts.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.cursedarts.entity.DomainEntity;
 import dev.cursedarts.entity.FlameArrowEntity;
 import dev.cursedarts.entity.RingEntity;
 import dev.cursedarts.entity.SlashEntity;
@@ -15,7 +14,7 @@ import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** Процедурные формы без текстур: волна воздуха, разрез, огненная стрела, купол территории. */
+/** Процедурные формы без текстур: волна воздуха, разрез, огненная стрела. */
 final class ShapeRenderers {
     private abstract static class Base<T extends Entity> extends EntityRenderer<T> {
         Base(EntityRendererProvider.Context context) { super(context); }
@@ -132,35 +131,6 @@ final class ShapeRenderers {
                 v(c, m, tail, r, g, b, 0);
                 v(c, m, q, r, g, b, a);
             }
-        }
-    }
-
-    static final class Sphere extends Base<DomainEntity> {
-        Sphere(EntityRendererProvider.Context context) { super(context); }
-
-        @Override
-        public void render(DomainEntity domain, float yaw, float partial, PoseStack pose, MultiBufferSource buffer, int light) {
-            float grow = Math.min(1, (domain.tickCount + partial) / 12F);
-            float radius = domain.radius() * grow;
-            int color = domain.color();
-            float r = (color >> 16 & 255) / 255F, g = (color >> 8 & 255) / 255F, b = (color & 255) / 255F;
-            Matrix4f m = pose.last().pose();
-            VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
-            int lat = 16, lon = 32;
-            for (int i = 0; i < lat; i++) {
-                for (int j = 0; j < lon; j++) {
-                    v(c, m, point(radius, i, j, lat, lon), r, g, b, 0.82F);
-                    v(c, m, point(radius, i, j + 1, lat, lon), r, g, b, 0.82F);
-                    v(c, m, point(radius, i + 1, j + 1, lat, lon), r, g, b, 0.82F);
-                    v(c, m, point(radius, i + 1, j, lat, lon), r, g, b, 0.82F);
-                }
-            }
-        }
-
-        private static Vector3f point(float radius, int i, int j, int lat, int lon) {
-            double theta = Math.PI * i / lat, phi = Math.PI * 2 * j / lon;
-            return new Vector3f((float) (Math.sin(theta) * Math.cos(phi)), (float) Math.cos(theta),
-                    (float) (Math.sin(theta) * Math.sin(phi))).mul(radius);
         }
     }
 }

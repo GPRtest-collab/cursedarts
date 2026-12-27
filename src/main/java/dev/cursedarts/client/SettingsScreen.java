@@ -9,11 +9,11 @@ import net.minecraft.network.chat.Component;
 /** Полноэкранное меню настроек мира. */
 final class SettingsScreen extends Screen {
     private final boolean[] values;
-    private static final String[] KEYS = {"mob_techniques", "ground_damage", "realistic_death"};
+    private static final String[] KEYS = {"mob_techniques", "ground_damage", "realistic_death", "anime_style"};
 
     SettingsScreen(Net.Settings s) {
         super(Component.translatable("screen.cursedarts.title"));
-        values = new boolean[]{s.mobTechniques(), s.groundDamage(), s.realisticDeath()};
+        values = new boolean[]{s.mobTechniques(), s.groundDamage(), s.realisticDeath(), s.animeStyle()};
     }
 
     @Override
@@ -27,9 +27,9 @@ final class SettingsScreen extends Screen {
             }).bounds(x, y + i * 26, 260, 20).build());
         }
         addRenderableWidget(Button.builder(Component.translatable("screen.cursedarts.start"), button -> {
-            Net.toServer(new Net.Settings(values[0], values[1], values[2]));
+            Net.toServer(new Net.Settings(values[0], values[1], values[2], values[3]));
             onClose();
-        }).bounds(width / 2 - 75, y + 110, 150, 20).build());
+        }).bounds(width / 2 - 75, y + 118, 150, 20).build());
     }
 
     private Component label(int i) {

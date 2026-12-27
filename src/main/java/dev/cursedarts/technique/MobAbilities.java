@@ -17,8 +17,11 @@ public final class MobAbilities {
         float r = mob.getRandom().nextFloat();
         data.setColor(CEData.CURSE_PURPLE);
         boolean allowed = WorldSettings.get(mob.getServer()).mobTechniques;
-        if (allowed && r < CEConfig.MOB_TECHNIQUE_CHANCE.get()) data.setTechnique(mob.getRandom().nextFloat() < 0.65F ? "boogie_woogie" : "shrine");
-        else if (r < CEConfig.MOB_TECHNIQUE_CHANCE.get() + CEConfig.MOB_REINFORCE_CHANCE.get()) data.setFlag("reinforced", true);
+        double shrine = allowed ? CEConfig.MOB_SHRINE_CHANCE.get() : 0;
+        double boogie = allowed ? CEConfig.MOB_BOOGIE_CHANCE.get() : 0;
+        if (r < shrine) data.setTechnique("shrine");
+        else if (r < shrine + boogie) data.setTechnique("boogie_woogie");
+        else if (r < shrine + boogie + CEConfig.MOB_REINFORCE_CHANCE.get()) data.setFlag("reinforced", true);
     }
 
     public static void tick(Mob mob) {
@@ -48,7 +51,7 @@ public final class MobAbilities {
         if (followAt != 0 && now >= followAt) {
             data.setLong("followAt", 0);
             if (level.getEntity(data.getInt("followBlock")) instanceof InfusedBlockEntity block && id.equals("boogie_woogie")) {
-                BoogieWoogie.swap(mob, block);
+                BoogieWoogie.swap(mob, block, data.color());
             }
         }
 

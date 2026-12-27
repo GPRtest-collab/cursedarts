@@ -4,7 +4,10 @@ import com.mojang.serialization.Codec;
 import dev.cursedarts.CursedArts;
 import dev.cursedarts.entity.*;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -20,7 +23,12 @@ public final class ModContent {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, CursedArts.MODID);
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, CursedArts.MODID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, CursedArts.MODID);
-    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, CursedArts.MODID);
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, CursedArts.MODID);
+
+    public static final RegistryObject<Block> DOMAIN_BARRIER = BLOCKS.register("domain_barrier",
+            () -> new DomainBarrierBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                    .sound(SoundType.GLASS).lightLevel(s -> 9).isValidSpawn((s, l, p, t) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
 
     public static final RegistryObject<EntityType<InfusedBlockEntity>> INFUSED_BLOCK =
             entity("infused_block", InfusedBlockEntity::new, 0.4F, 1, true);
@@ -32,9 +40,6 @@ public final class ModContent {
 
     public static final RegistryObject<ParticleType<CEOptions>> CE_FLAME = particle("ce_flame");
     public static final RegistryObject<ParticleType<CEOptions>> CE_SPARK = particle("ce_spark");
-
-    public static final RegistryObject<SoundEvent> CLAP = SOUNDS.register("clap",
-            () -> SoundEvent.createVariableRangeEvent(CursedArts.id("clap")));
 
     public static final RegistryObject<Item> BOOGIE_WOOGIE_SEAL = seal("boogie_woogie");
     public static final RegistryObject<Item> SHRINE_SEAL = seal("shrine");
@@ -67,7 +72,7 @@ public final class ModContent {
         ENTITIES.register(bus);
         PARTICLES.register(bus);
         ITEMS.register(bus);
-        SOUNDS.register(bus);
+        BLOCKS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(BOOGIE_WOOGIE_SEAL);

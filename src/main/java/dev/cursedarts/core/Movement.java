@@ -42,6 +42,7 @@ public final class Movement {
             if (!entity.onGround()) return;
             double radius = 1.0 + data.getInt("leapPower") / 50.0;
             Effects.breakGround(level, entity, entity.blockPosition(), radius);
+            Impact.crater(level, entity, entity.blockPosition().below(), radius);
             Effects.sound(entity, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.8F);
             for (LivingEntity other : level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(radius),
                     o -> o != entity && !o.isAlliedTo(entity))) {

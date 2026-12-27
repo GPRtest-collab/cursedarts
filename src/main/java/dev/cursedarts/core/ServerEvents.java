@@ -9,6 +9,8 @@ import dev.cursedarts.technique.Techniques;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,7 +52,7 @@ public final class ServerEvents {
         if (now % 20 == 0) Progression.update(player);
 
         for (BodyPart part : BodyPart.values()) {
-            int mode = modes == null ? 0 : modes[part.ordinal()];
+            int mode = modes == null || Guard.ceLocked(player) ? 0 : modes[part.ordinal()];
             float charge = data.charge(part);
             if (mode > 0) {
                 float add = Math.min(4, Math.min(CEData.PART_MAX - charge, data.ce() / cost));
@@ -58,6 +60,7 @@ public final class ServerEvents {
                     data.setCharge(part, charge + add);
                     data.spend(add * cost);
                     busy = true;
+                    if (charge < CEData.PART_MAX && charge + add >= CEData.PART_MAX) fullSound(player, data);
                 }
                 data.setInvestedAt(part, now);
             } else if (mode < 0 || (charge > 0 && now - data.investedAt(part) > 160)) {
@@ -71,14 +74,29 @@ public final class ServerEvents {
         if (!busy) data.setCe(data.ce() + Math.max(0.6F, data.maxCe() * 0.002F));
 
         Movement.tickLeap(player);
+        Impact.tick(player);
+        Guard.tick(player);
         if (now % 2 == 0) {
             Net.sync(player);
             Net.syncVisual(player);
         }
     }
 
+    private static void fullSound(ServerPlayer player, CEData data) {
+        Effects.sound(player, SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.8F);
+        Effects.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.5F, 0.8F);
+        boolean whole = true;
+        for (BodyPart p : BodyPart.values()) whole &= data.charge(p) >= CEData.PART_MAX;
+        if (whole) Effects.sound(player, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.2F, 1.2F);
+        Effects.burst(player.serverLevel(), Effects.spark(data.color()), player.position().add(0, 1, 0), 20, 0.4, 0.2);
+    }
+
     @SubscribeEvent
     public static void onAttack(AttackEntityEvent event) {
+        if (CEData.of(event.getEntity()).flag("guard")) {
+            event.setCanceled(true);
+            return;
+        }
         CEData.of(event.getEntity()).setFlag("fullSwing", event.getEntity().getAttackStrengthScale(0.5F) > 0.8F);
     }
 
@@ -86,16 +104,21 @@ public final class ServerEvents {
     public static void onHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide) return;
+        boolean cursed = Guard.isCursedDamage(event.getSource());
+        boolean flash = false;
         if (event.getSource().getDirectEntity() instanceof LivingEntity attacker
                 && (event.getSource().is(DamageTypes.PLAYER_ATTACK) || event.getSource().is(DamageTypes.MOB_ATTACK))) {
             CEData data = CEData.of(attacker);
             if (!(attacker instanceof Player) || data.flag("fullSwing")) {
                 data.setFlag("fullSwing", false);
-                event.setAmount(Combat.onMeleeHit(attacker, victim, event.getAmount()));
+                Combat.Hit hit = Combat.onMeleeHit(attacker, victim, event.getAmount());
+                event.setAmount(hit.damage());
+                cursed |= hit.cursed();
+                flash = hit.flash();
             }
         }
-        // тело, полностью покрытое CE, получает меньше урона
-        if (CEData.of(victim).fullyCovered()) event.setAmount(event.getAmount() * 0.6F);
+        event.setAmount(Guard.defend(victim, event.getSource(), event.getAmount(), cursed, flash));
+        if (event.getAmount() <= 0) event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -103,8 +126,22 @@ public final class ServerEvents {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide) return;
         CEData data = CEData.of(e);
-        if (data.getLong("leapStart") != 0) event.setCanceled(true);
-        else if (data.charge(BodyPart.LEGS) > 0) event.setDistance(event.getDistance() * (1 - data.charge(BodyPart.LEGS) / 150F));
+        ServerLevel level = (ServerLevel) e.level();
+        boolean anime = WorldSettings.get(level.getServer()).animeStyle;
+        if (anime && event.getDistance() > 6) {
+            Impact.crater(level, e, e.blockPosition().below(), Math.min(4, event.getDistance() / 7.0));
+        }
+        if (data.getLong("leapStart") != 0 || (anime && e instanceof Player)) {
+            event.setCanceled(true);
+        } else if (data.fullyCovered()) {
+            event.setCanceled(true);
+            if (event.getDistance() > 30) { // очень большая высота всё же чувствуется
+                e.hurt(e.damageSources().generic(), Math.min(10, (event.getDistance() - 30) * 0.2F));
+                for (BodyPart p : BodyPart.values()) data.setCharge(p, data.charge(p) - 12);
+            }
+        } else if (data.charge(BodyPart.LEGS) > 0) {
+            event.setDistance(event.getDistance() * (1 - data.charge(BodyPart.LEGS) / 150F));
+        }
     }
 
     @SubscribeEvent
@@ -114,7 +151,9 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        if (!event.getEntity().level().isClientSide && event.getEntity() instanceof Mob mob) MobAbilities.tick(mob);
+        if (event.getEntity().level().isClientSide || !(event.getEntity() instanceof Mob mob)) return;
+        MobAbilities.tick(mob);
+        Impact.tick(mob);
     }
 
     @SubscribeEvent

@@ -11,6 +11,7 @@ public final class WorldSettings extends SavedData {
     public boolean mobTechniques = true;
     public boolean groundDamage = true;
     public boolean realisticDeath = false;
+    public boolean animeStyle = false;
 
     public static WorldSettings get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(WorldSettings::load, WorldSettings::new, "cursedarts_settings");
@@ -26,6 +27,7 @@ public final class WorldSettings extends SavedData {
         s.mobTechniques = tag.getBoolean("mobTechniques");
         s.groundDamage = tag.getBoolean("groundDamage");
         s.realisticDeath = tag.getBoolean("realisticDeath");
+        s.animeStyle = tag.getBoolean("animeStyle");
         return s;
     }
 
@@ -35,6 +37,7 @@ public final class WorldSettings extends SavedData {
         tag.putBoolean("mobTechniques", mobTechniques);
         tag.putBoolean("groundDamage", groundDamage);
         tag.putBoolean("realisticDeath", realisticDeath);
+        tag.putBoolean("animeStyle", animeStyle);
         return tag;
     }
 }

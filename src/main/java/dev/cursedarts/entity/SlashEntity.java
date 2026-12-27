@@ -87,6 +87,10 @@ public class SlashEntity extends VisualEntity {
         if (level() instanceof ServerLevel level) {
             if (owner == null) { discard(); return; }
             HitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            boolean anime = dev.cursedarts.core.Impact.enabled(level);
+            if (anime && wall.getType() != HitResult.Type.MISS && cutWall(level, ((net.minecraft.world.phys.BlockHitResult) wall).getBlockPos())) {
+                wall = net.minecraft.world.phys.BlockHitResult.miss(to, net.minecraft.core.Direction.UP, BlockPos.containing(to));
+            }
             Vec3 end = wall.getType() == HitResult.Type.MISS ? to : wall.getLocation();
             double half = width() / 2;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(half * 0.6),
@@ -101,6 +105,18 @@ public class SlashEntity extends VisualEntity {
             }
         }
         setPos(to);
+    }
+
+    /** Прорубает полосу вдоль лезвия; false, если преграда слишком крепкая. */
+    private boolean cutWall(ServerLevel level, BlockPos hitPos) {
+        if (!dev.cursedarts.core.Impact.smash(level, owner, hitPos, 0.3F)) return false;
+        Vec3 side = new Vec3(facing()).normalize().cross(new Vec3(0, 1, 0)).normalize();
+        double tilt = Math.toRadians(roll());
+        for (double t = -width() / 2; t <= width() / 2; t += 0.5) {
+            Vec3 p = Vec3.atCenterOf(hitPos).add(side.scale(Math.cos(tilt) * t)).add(0, Math.sin(tilt) * t, 0);
+            dev.cursedarts.core.Impact.smash(level, owner, BlockPos.containing(p), 0.2F);
+        }
+        return true;
     }
 
     private void cutPlants(ServerLevel level, BlockPos center) {

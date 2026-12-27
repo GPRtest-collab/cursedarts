@@ -23,7 +23,8 @@ public final class ClientSetup {
     static final KeyMapping RIGHT = key("right_arm", GLFW.GLFW_KEY_R);
     static final KeyMapping LEFT = key("left_arm", GLFW.GLFW_KEY_Z);
     static final KeyMapping LEGS = key("legs", GLFW.GLFW_KEY_C);
-    static final KeyMapping LEAP = key("leap", GLFW.GLFW_KEY_V);
+    static final KeyMapping GUARD = key("guard", GLFW.GLFW_KEY_V);
+    static final KeyMapping LEAP = key("dash", GLFW.GLFW_KEY_LEFT_ALT);
     static final KeyMapping TECHNIQUE = key("technique", GLFW.GLFW_KEY_B);
     static final KeyMapping GRAB = key("grab", GLFW.GLFW_KEY_G);
     static final KeyMapping CYCLE = key("cycle", GLFW.GLFW_KEY_X);
@@ -42,6 +43,7 @@ public final class ClientSetup {
         e.register(LEAP);
         e.register(TECHNIQUE);
         e.register(GRAB);
+        e.register(GUARD);
         e.register(CYCLE);
         e.register(DOMAIN);
     }
@@ -49,6 +51,8 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(CursedArts.id("animation"), 1000,
+                player -> new ModifierLayer<>());
+        PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(CursedArts.id("guard"), 900,
                 player -> new ModifierLayer<>());
     }
 
@@ -59,7 +63,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModContent.RING.get(), ShapeRenderers.Ring::new);
         e.registerEntityRenderer(ModContent.SLASH.get(), ShapeRenderers.Slash::new);
         e.registerEntityRenderer(ModContent.FLAME_ARROW.get(), ShapeRenderers.Arrow::new);
-        e.registerEntityRenderer(ModContent.DOMAIN.get(), ShapeRenderers.Sphere::new);
+        e.registerEntityRenderer(ModContent.DOMAIN.get(), DomainRenderer::new);
     }
 
     @SubscribeEvent
