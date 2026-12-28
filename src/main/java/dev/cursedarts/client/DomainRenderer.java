@@ -65,6 +65,10 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
     public void render(DomainEntity domain, float yaw, float partial, PoseStack pose, MultiBufferSource buffer, int light) {
         float age = domain.tickCount + partial;
         float distance = domain.open() ? 7 : domain.radius() - 6;
+        if (domain.clashTheme() >= 0) {
+            clash(domain, age, pose, buffer);
+            return;
+        }
         if (domain.theme() == 1) {
             gamble(domain, age, pose, buffer);
             return;
@@ -128,6 +132,65 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
             }
         }
         pose.popPose();
+    }
+
+    /** Столкновение: каждая половина показывает территорию своего хозяина, между ними разлом. */
+    private void clash(DomainEntity domain, float age, PoseStack pose, MultiBufferSource buffer) {
+        float radius = domain.radius() - 1;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-domain.facing())); // +z смотрит на соперника
+        half(domain, domain.theme(), radius, pose, buffer);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180));
+        half(domain, domain.clashTheme(), radius, pose, buffer);
+        pose.popPose();
+        VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
+        Matrix4f m = pose.last().pose();
+        for (int i = 0; i < 24; i++) {
+            float x0 = -radius + i * radius / 12, x1 = x0 + radius / 12;
+            float h0 = 2.5F + Mth.sin(age * 0.5F + i * 1.7F), h1 = 2.5F + Mth.sin(age * 0.5F + (i + 1) * 1.7F);
+            vertex(c, m, x0, 0, 0, 1, 1, 1, 0.75F);
+            vertex(c, m, x1, 0, 0, 1, 1, 1, 0.75F);
+            vertex(c, m, x1, h1, 0, 0.6F, 0.3F, 1.0F, 0);
+            vertex(c, m, x0, h0, 0, 0.6F, 0.3F, 1.0F, 0);
+        }
+        pose.popPose();
+    }
+
+    /** Половина зала со стороны -z. */
+    private void half(DomainEntity domain, int theme, float radius, PoseStack pose, MultiBufferSource buffer) {
+        VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
+        Matrix4f m = pose.last().pose();
+        float r = theme == 1 ? 0.85F : 0.22F, g = theme == 1 ? 0.83F : 0.0F, b = theme == 1 ? 0.75F : 0.02F;
+        for (int i = 0; i < 24; i++) {
+            float a0 = Mth.PI + i * Mth.PI / 24, a1 = Mth.PI + (i + 1) * Mth.PI / 24;
+            vertex(c, m, 0, 0.02F, 0, r, g, b, 0.7F);
+            vertex(c, m, Mth.cos(a0) * radius, 0.02F, Mth.sin(a0) * radius, r, g, b, 0.7F);
+            vertex(c, m, Mth.cos(a1) * radius, 0.02F, Mth.sin(a1) * radius, r, g, b, 0.7F);
+            vertex(c, m, 0, 0.02F, 0, r, g, b, 0.7F);
+        }
+        if (theme == 1) { // два ряда турникетов по бокам и барабаны в глубине
+            for (int i = 0; i < 4; i++) {
+                pylon(pose, buffer, -4.5F, -2 - i * 2.3F, i);
+                pylon(pose, buffer, 4.5F, -2 - i * 2.3F, i);
+            }
+            int reels = domain.reels();
+            int[] digits = {reels / 100 % 10, reels / 10 % 10, reels % 10};
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            for (int i = 0; i < 3; i++) {
+                pose.pushPose();
+                pose.translate((i - 1) * -2, 0, 0);
+                reel(pose, buffer, radius - 2.5F, digits[i]);
+                pose.popPose();
+            }
+            pose.popPose();
+        } else {
+            pose.pushPose();
+            pose.translate(0, 0, -(radius - 5));
+            structure(pose, buffer, 0);
+            pose.popPose();
+        }
     }
 
     /** Стойка турникета из железа: тёмная крышка и огонёк. */

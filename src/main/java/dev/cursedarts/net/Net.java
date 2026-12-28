@@ -3,6 +3,7 @@ package dev.cursedarts.net;
 import dev.cursedarts.CursedArts;
 import dev.cursedarts.client.ClientHandler;
 import dev.cursedarts.core.*;
+import dev.cursedarts.entity.DoorsEntity;
 import dev.cursedarts.technique.BlockThrow;
 import dev.cursedarts.technique.Technique;
 import dev.cursedarts.technique.Techniques;
@@ -24,19 +25,19 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "5", "5"::equals, "5"::equals);
+            CursedArts.id("main"), () -> "6", "6"::equals, "6"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
     public record Sync(float ce, float maxCe, float right, float left, float legs, String technique, int ability,
-                       boolean curse, int color, int jackpot) {}
+                       boolean curse, int color, int jackpot, int sel1, int sel2) {}
     public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, int pose, int lost, boolean rct) {}
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
     /** open=true: сервер просит открыть меню; от клиента: сохранить. */
     public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle) {}
 
-    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9;
+    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10;
 
     public static void register() {
         Optional<NetworkDirection> toServer = Optional.of(NetworkDirection.PLAY_TO_SERVER);
@@ -50,9 +51,9 @@ public final class Net {
         CHANNEL.registerMessage(2, Sync.class,
                 (m, b) -> { b.writeFloat(m.ce()); b.writeFloat(m.maxCe()); b.writeFloat(m.right());
                     b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeUtf(m.technique()); b.writeVarInt(m.ability());
-                    b.writeBoolean(m.curse()); b.writeInt(m.color()); b.writeVarInt(m.jackpot()); },
+                    b.writeBoolean(m.curse()); b.writeInt(m.color()); b.writeVarInt(m.jackpot()); b.writeInt(m.sel1()); b.writeInt(m.sel2()); },
                 b -> new Sync(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf(),
-                        b.readVarInt(), b.readBoolean(), b.readInt(), b.readVarInt()),
+                        b.readVarInt(), b.readBoolean(), b.readInt(), b.readVarInt(), b.readInt(), b.readInt()),
                 (m, c) -> client(c, () -> ClientHandler.sync(m)), toClient);
         CHANNEL.registerMessage(3, Visual.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); b.writeFloat(m.right());
@@ -116,6 +117,7 @@ public final class Net {
             if (m.action() == GUARD_OFF) { Guard.set(p, false); return; }
             if (m.action() == GUARD_ON) { Guard.set(p, true); return; }
             if (m.action() == RCT_ON || m.action() == RCT_OFF) { Limbs.hold(p, m.action() == RCT_ON); return; }
+            if (m.action() == TRAMPOLINE) { trampoline(p); return; }
             if (m.action() == TECH_RELEASE) {
                 int hold = data.getInt("hold");
                 if (hold == 0) return;
@@ -145,6 +147,19 @@ public final class Net {
         ctx.get().setPacketHandled(true);
     }
 
+    /** Клиент подпрыгнул на дверях: ломаем их и прощаем падение. */
+    private static void trampoline(ServerPlayer p) {
+        for (DoorsEntity doors : p.level().getEntitiesOfClass(DoorsEntity.class, p.getBoundingBox().inflate(2.5),
+                d -> d.state() == DoorsEntity.TRAMPOLINE)) {
+            doors.bounce();
+            CEData data = CEData.of(p);
+            data.setLong("leapStart", p.level().getGameTime());
+            data.setInt("leapPower", 40);
+            p.fallDistance = 0;
+            return;
+        }
+    }
+
     public static void toServer(Object msg) { CHANNEL.sendToServer(msg); }
 
     public static void openSettings(ServerPlayer p) {
@@ -156,7 +171,8 @@ public final class Net {
         CEData d = CEData.of(p);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Sync(d.ce(), d.maxCe(),
                 d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS), d.technique(),
-                d.getInt("ability"), d.curse(), d.color(), Jackpot.left(p)));
+                d.getInt("ability"), d.curse(), d.color(), Jackpot.left(p),
+                d.getInt("sel1") - 1, d.getInt("sel2") - 1));
     }
 
     public static void syncVisual(LivingEntity e) {

@@ -7,6 +7,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -25,7 +28,7 @@ public final class DomainStore extends SavedData {
     /** 2 = отправить клиентам, 16 = не обновлять соседей (ничего не осыпается и не течёт). */
     private static final int FLAGS = 2 | 16;
 
-    private record Entry(UUID domain, BlockState state) {}
+    private record Entry(UUID domain, BlockState state, CompoundTag content) {}
 
     private final Map<BlockPos, Entry> hidden = new HashMap<>();
 
@@ -41,13 +44,19 @@ public final class DomainStore extends SavedData {
         return ids;
     }
 
-    /** Заменяет блок временным. Сундуки и прочие блоки с содержимым, а также бедрок не трогаем. */
+    /** Заменяет блок временным, запоминая и содержимое сундуков. Бедрок и порталы не трогаем. */
     public boolean replace(ServerLevel level, UUID domain, BlockPos pos, BlockState with) {
         if (level.isOutsideBuildHeight(pos) || hidden.containsKey(pos)) return false;
         BlockState old = level.getBlockState(pos);
-        if (old.hasBlockEntity() || old.getDestroySpeed(level, pos) < 0) return false;
+        if (old.is(Blocks.MOVING_PISTON) || old.getDestroySpeed(level, pos) < 0) return false;
         BlockPos fixed = pos.immutable();
-        hidden.put(fixed, new Entry(domain, old));
+        BlockEntity entity = level.getBlockEntity(fixed);
+        CompoundTag content = null;
+        if (entity != null) { // сначала убираем данные, чтобы содержимое не высыпалось
+            content = entity.saveWithFullMetadata();
+            level.removeBlockEntity(fixed);
+        }
+        hidden.put(fixed, new Entry(domain, old, content));
         level.setBlock(fixed, with, FLAGS);
         setDirty();
         return true;
@@ -67,9 +76,17 @@ public final class DomainStore extends SavedData {
             // то, что поставили внутри территории, выпадает предметом
             if (!now.isAir() && !(now.getBlock() instanceof DomainBarrierBlock) && now.getFluidState().isEmpty()) {
                 Block.dropResources(now, level, pos);
+                if (level.getBlockEntity(pos) instanceof Container container) Containers.dropContents(level, pos, container);
+                level.removeBlockEntity(pos);
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
             }
             level.setBlock(pos, e.getValue().state(), FLAGS);
+            BlockEntity entity = e.getValue().content() == null ? null : level.getBlockEntity(pos);
+            if (entity != null) {
+                entity.load(e.getValue().content());
+                entity.setChanged();
+                level.sendBlockUpdated(pos, e.getValue().state(), e.getValue().state(), 2);
+            }
             done.add(pos);
             AABB box = new AABB(pos);
             area = area == null ? box : area.minmax(box);
@@ -95,7 +112,8 @@ public final class DomainStore extends SavedData {
         for (Tag t : tag.getList("blocks", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             store.hidden.put(BlockPos.of(c.getLong("pos")),
-                    new Entry(c.getUUID("domain"), NbtUtils.readBlockState(blocks, c.getCompound("state"))));
+                    new Entry(c.getUUID("domain"), NbtUtils.readBlockState(blocks, c.getCompound("state")),
+                            c.contains("content") ? c.getCompound("content") : null));
         }
         return store;
     }
@@ -108,6 +126,7 @@ public final class DomainStore extends SavedData {
             c.putLong("pos", pos.asLong());
             c.putUUID("domain", e.domain());
             c.put("state", NbtUtils.writeBlockState(e.state()));
+            if (e.content() != null) c.put("content", e.content());
             list.add(c);
         });
         tag.put("blocks", list);

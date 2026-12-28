@@ -77,12 +77,13 @@ public final class ServerEvents {
         if (data.getInt("hold") != 0 && (Guard.ceLocked(player) || data.flag("guard") || !player.isAlive())) {
             data.setInt("hold", 0);
         }
-        if (!busy) data.setCe(data.ce() + Math.max(0.6F, data.maxCe() * 0.002F));
+        if (!busy) data.setCe(data.ce() + data.maxCe() * CEConfig.CE_REGEN.get().floatValue() / 2000F);
 
         Movement.tickLeap(player);
         Impact.tick(player);
         Guard.tick(player);
         Limbs.tick(player);
+        if (now % 5 == 0) dev.cursedarts.technique.BoogieWoogie.glow(player);
         if (now % 2 == 0) {
             Net.sync(player);
             Net.syncVisual(player);
@@ -135,8 +136,19 @@ public final class ServerEvents {
         CEData data = CEData.of(e);
         ServerLevel level = (ServerLevel) e.level();
         boolean anime = WorldSettings.get(level.getServer()).animeStyle;
-        if (anime && event.getDistance() > 6) {
-            Impact.crater(level, e, e.blockPosition().below(), Math.min(4, event.getDistance() / 7.0));
+        float fall = event.getDistance();
+        if (data.getLong("leapStart") != 0) {
+            // у рывка и трамплина свой удар о землю
+        } else if (e instanceof Player) {
+            // чем выше падение, тем сильнее вмятина
+            if (anime && fall >= 3.5F) {
+                Impact.crater(level, e, e.blockPosition().below(), Math.min(5, 0.8 + fall / 6));
+            } else if (!anime && fall >= 2) {
+                Effects.breakGround(level, e, e.blockPosition(), Math.min(4, 0.6 + fall / 6));
+                Effects.sound(e, SoundEvents.GENERIC_EXPLODE, Math.min(0.8F, fall / 20), 1.8F);
+            }
+        } else if (anime && fall > 6) {
+            Impact.crater(level, e, e.blockPosition().below(), Math.min(4, fall / 7.0));
         }
         if (data.getLong("leapStart") != 0 || (anime && e instanceof Player)) {
             event.setCanceled(true);
@@ -199,6 +211,7 @@ public final class ServerEvents {
         Progression.update(p);
         CEData.of(p).setInt("hold", 0);
         CEData.of(p).setFlag("rctHeld", false);
+        for (String slot : dev.cursedarts.technique.BoogieWoogie.SLOTS) CEData.of(p).setInt(slot, 0);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);
     }
 

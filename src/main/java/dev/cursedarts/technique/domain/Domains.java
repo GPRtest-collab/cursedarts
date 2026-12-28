@@ -35,7 +35,8 @@ public final class Domains {
         for (DomainEntity d : near) {
             if (d.isOwner(player)) {
                 d.collapse();
-                CEData.of(player).setLong("domainCooldown", player.level().getGameTime() + 400);
+                CEData.of(player).setLong("domainCooldown", player.level().getGameTime()
+                        + (domainOf(player) == null ? 400 : domainOf(player).cooldown() / 3));
                 return;
             }
         }
@@ -73,7 +74,7 @@ public final class Domains {
 
         float power = data.ce();
         data.spend(domain.cost());
-        data.setLong("domainCooldown", now + 1200);
+        data.setLong("domainCooldown", now + domain.cooldown());
         announce(player, domain);
         player.displayClientMessage(Component.translatable("message.cursedarts.domain",
                 Component.translatable("domain.cursedarts." + domain.id())), true);

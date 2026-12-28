@@ -104,7 +104,7 @@ public class Shrine implements Technique {
         FlameArrowEntity.shoot(level, player, player.getLookAngle(), 4.0F + drawn * 1.5F);
         Net.animate(player, "bow_release");
         Effects.sound(player, SoundEvents.FIRECHARGE_USE, 1.5F, 0.6F);
-        data.setLong("cd_2", now + 200);
+        data.setLong("cd_2", now + 600);
     }
 
     private static void dismantle(ServerLevel level, LivingEntity user, Vec3 look, int count) {

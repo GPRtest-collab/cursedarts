@@ -31,16 +31,20 @@ import java.util.UUID;
 public class DoorsEntity extends VisualEntity {
     public static final int SLAM_TICKS = 4;
     private static final int LINGER = 14;
+    private static final int TRAMPOLINE_TICKS = 160, MAX_TRAMPOLINES = 3;
+    public static final int AIM = 0, SLAM = 1, TRAMPOLINE = 2, BROKEN = 3;
     private static final double RANGE = 12;
     private static final EntityDataAccessor<Float> FACING = SynchedEntityData.defineId(DoorsEntity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Boolean> SLAM = SynchedEntityData.defineId(DoorsEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(DoorsEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> GOLD = SynchedEntityData.defineId(DoorsEntity.class, EntityDataSerializers.BOOLEAN);
 
     private UUID owner;
-    private int slamAge;
+    private int stateAge;
+    private boolean hit;
     private float damage;
-    /** Клиент: с какого тика начался хлопок. */
-    public int clientSlamStart = -1;
+    /** Клиент: с какого тика идёт текущее состояние. */
+    public int clientStateStart = 0;
+    private int clientState;
 
     public DoorsEntity(EntityType<? extends DoorsEntity> type, Level level) { super(type, level); }
 
@@ -55,13 +59,14 @@ public class DoorsEntity extends VisualEntity {
     }
 
     public float facing() { return entityData.get(FACING); }
-    public boolean slamming() { return entityData.get(SLAM); }
+    public int state() { return entityData.get(STATE); }
+    public boolean slamming() { return state() != AIM; }
     public boolean gold() { return entityData.get(GOLD); }
     public boolean isOwner(LivingEntity e) { return e.getUUID().equals(owner); }
 
     public void slam(float damage) {
         this.damage = damage;
-        entityData.set(SLAM, true);
+        setState(SLAM);
     }
 
     /** Двери стоят вокруг того, на кого смотрит владелец, или в точке прицела. */
@@ -98,7 +103,7 @@ public class DoorsEntity extends VisualEntity {
     @Override
     protected void defineSynchedData() {
         entityData.define(FACING, 0F);
-        entityData.define(SLAM, false);
+        entityData.define(STATE, AIM);
         entityData.define(GOLD, false);
     }
 
@@ -106,26 +111,63 @@ public class DoorsEntity extends VisualEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            if (slamming() && clientSlamStart < 0) clientSlamStart = tickCount;
+            if (clientState != state()) {
+                clientState = state();
+                clientStateStart = tickCount;
+            }
             return;
         }
         ServerLevel level = (ServerLevel) level();
         LivingEntity master = owner != null && level.getEntity(owner) instanceof LivingEntity l && l.isAlive() ? l : null;
         if (master == null) { discard(); return; }
-        if (!slamming()) {
-            if (CEData.of(master).getInt("hold") != 3 && tickCount > 1) discard();
-            else follow(master);
-            return;
+        stateAge++;
+        switch (state()) {
+            case AIM -> {
+                if (CEData.of(master).getInt("hold") != 3 && tickCount > 1) discard();
+                else follow(master);
+            }
+            case SLAM -> {
+                if (stateAge == SLAM_TICKS) impact(level, master);
+                if (stateAge > SLAM_TICKS + LINGER) {
+                    if (hit) discard();
+                    else hang(level, master); // промахнулись: двери остаются трамплином
+                }
+            }
+            case TRAMPOLINE -> {
+                if (stateAge > TRAMPOLINE_TICKS) setState(BROKEN);
+            }
+            default -> {
+                if (stateAge > 10) discard();
+            }
         }
-        slamAge++;
-        if (slamAge == SLAM_TICKS) impact(level, master);
-        if (slamAge > SLAM_TICKS + LINGER) discard();
+    }
+
+    private void setState(int state) {
+        entityData.set(STATE, state);
+        stateAge = 0;
+    }
+
+    private void hang(ServerLevel level, LivingEntity master) {
+        java.util.List<DoorsEntity> old = new java.util.ArrayList<>(level.getEntitiesOfClass(DoorsEntity.class,
+                getBoundingBox().inflate(64), d -> d != this && d.isOwner(master) && d.state() == TRAMPOLINE));
+        old.sort(java.util.Comparator.comparingInt(d -> -d.stateAge));
+        for (int i = 0; i <= old.size() - MAX_TRAMPOLINES; i++) old.get(i).setState(BROKEN);
+        setState(TRAMPOLINE);
+    }
+
+    /** На двери запрыгнули: звон металла, двери разлетаются. */
+    public void bounce() {
+        setState(BROKEN);
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 1.0F, 1.6F);
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 1.5F, 0.6F);
+        ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.6, getZ(), 30, 0.7, 0.1, 0.7, 0.4);
     }
 
     private void impact(ServerLevel level, LivingEntity master) {
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 new AABB(position(), position()).inflate(1.7, 0, 1.7).expandTowards(0, 2.2, 0),
                 e -> e != master && e.isAlive() && !e.isAlliedTo(master))) {
+            hit = true;
             target.teleportTo(getX(), target.getY(), getZ());
             target.invulnerableTime = 0;
             target.hurt(master.damageSources().indirectMagic(this, master), damage);

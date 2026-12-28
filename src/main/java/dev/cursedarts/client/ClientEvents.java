@@ -55,6 +55,7 @@ public final class ClientEvents {
             healing = !healing;
             Net.toServer(new Net.Action(healing ? Net.RCT_ON : Net.RCT_OFF, sneaking));
         }
+        trampoline(mc);
         ambientParticles(mc);
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
         while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
@@ -69,6 +70,34 @@ public final class ClientEvents {
             Net.toServer(new Net.Action(Net.TECH_RELEASE, sneaking));
         }
         while (ClientSetup.GRAB.consumeClick()) Net.toServer(new Net.Action(Net.GRAB_THROW, sneaking));
+    }
+
+    private static int bounceWait;
+
+    /** Падая на висящие двери, игрок подлетает вверх (движением управляет клиент). */
+    private static void trampoline(Minecraft mc) {
+        if (bounceWait > 0) { bounceWait--; return; }
+        var player = mc.player;
+        var velocity = player.getDeltaMovement();
+        if (player.onGround() || velocity.y >= -0.05 || player.getAbilities().flying) return;
+        for (var doors : mc.level.getEntitiesOfClass(dev.cursedarts.entity.DoorsEntity.class, player.getBoundingBox().inflate(2))) {
+            double dx = doors.getX() - player.getX(), dz = doors.getZ() - player.getZ(), dy = player.getY() - doors.getY();
+            if (doors.state() != dev.cursedarts.entity.DoorsEntity.TRAMPOLINE || dx * dx + dz * dz > 2.6 || dy < 0 || dy > 1.0) continue;
+            player.setDeltaMovement(velocity.x, 1.15, velocity.z);
+            Net.toServer(new Net.Action(Net.TRAMPOLINE, false));
+            bounceWait = 10;
+            return;
+        }
+    }
+
+    /** Обводка выделенных Boogie Woogie целей цветом своей CE (вызывается во время прохода обводки). */
+    @SubscribeEvent
+    public static void outline(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+        var data = ClientHandler.data;
+        int id = e.getEntity().getId();
+        if (id != data.sel1() && id != data.sel2()) return;
+        int color = data.color();
+        Minecraft.getInstance().renderBuffers().outlineBufferSource().setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255);
     }
 
     /** Частицы, исходящие от напитанных частей тела. */
@@ -109,7 +138,11 @@ public final class ClientEvents {
     private static int insideDomain(Minecraft mc) {
         if (mc.level == null || mc.player == null) return -1;
         for (var e : mc.level.entitiesForRendering()) {
-            if (e instanceof DomainEntity d && !d.open() && d.tickCount > 20 && d.distanceTo(mc.player) < d.radius()) return d.theme();
+            if (e instanceof DomainEntity d && !d.open() && d.tickCount > 20 && d.distanceTo(mc.player) < d.radius()) {
+                if (d.clashTheme() < 0) return d.theme();
+                var dir = net.minecraft.world.phys.Vec3.directionFromRotation(0, d.facing());
+                return mc.player.position().subtract(d.position()).dot(dir) > 0 ? d.clashTheme() : d.theme();
+            }
         }
         return -1;
     }
@@ -145,14 +178,15 @@ public final class ClientEvents {
         ClientHandler.shakeTicks = 0;
     }
 
-    /** Пока разведены двери, ходить можно только медленно и без бега. */
+    /** Пока натянута стрела или разведены двери: только шагом, без бега и прыжков. */
     @SubscribeEvent
     public static void movement(MovementInputUpdateEvent e) {
-        if (ClientHandler.POSES.getOrDefault(e.getEntity().getId(), 0) != 3) return;
+        if (ClientHandler.POSES.getOrDefault(e.getEntity().getId(), 0) < 2) return;
         if (!e.getEntity().isShiftKeyDown()) {
             e.getInput().leftImpulse *= 0.3F;
             e.getInput().forwardImpulse *= 0.3F;
         }
+        e.getInput().jumping = false;
         e.getEntity().setSprinting(false);
     }
 

@@ -57,20 +57,31 @@ final class GambleRenderers {
 
         @Override
         public void render(DoorsEntity doors, float yaw, float partial, PoseStack pose, MultiBufferSource buffer, int light) {
-            float gap = SPREAD;
-            if (doors.clientSlamStart >= 0) {
-                float t = Mth.clamp((doors.tickCount + partial - doors.clientSlamStart) / DoorsEntity.SLAM_TICKS, 0, 1);
+            float gap = SPREAD, height = 1.0F, broken = 0;
+            float age = doors.tickCount + partial - doors.clientStateStart;
+            if (doors.state() == DoorsEntity.SLAM) {
+                float t = Mth.clamp(age / DoorsEntity.SLAM_TICKS, 0, 1);
                 gap = Mth.lerp(t * t, SPREAD, CLOSED); // разгон к удару
+            } else if (doors.state() == DoorsEntity.TRAMPOLINE) {
+                gap = CLOSED;
+                height = Mth.lerp(Math.min(1, age / 5F), 1.0F, 0.6F);
+            } else if (doors.state() == DoorsEntity.BROKEN) {
+                gap = CLOSED;
+                height = 0.6F;
+                broken = Mth.clamp(age / 8F, 0, 1);
+                if (broken >= 1) return;
             }
             float appear = Math.min(1, (doors.tickCount + partial) / 5F);
             pose.pushPose();
-            pose.translate(0, 1.0, 0); // на уровне пояса
+            pose.translate(0, height, 0);
             pose.mulPose(Axis.YP.rotationDegrees(-doors.facing()));
             for (int side = -1; side <= 1; side += 2) {
                 pose.pushPose();
                 // внутренний край двери; обе лежат в одной горизонтальной плоскости
-                pose.translate(side * gap, 0, 0);
-                pose.scale(SIZE * appear, SIZE, SIZE * appear);
+                pose.translate(side * (gap + broken * 1.6F), -broken * 0.7F, 0);
+                pose.mulPose(Axis.ZP.rotationDegrees(-side * broken * 70));
+                float size = SIZE * appear * (1 - broken);
+                pose.scale(size, SIZE * (1 - broken), size);
                 if (doors.gold()) {
                     pose.translate(side < 0 ? -1 : 0, 0, -1);
                     pose.scale(1, 3 / 16F, 2);

@@ -3,7 +3,11 @@ package dev.cursedarts.technique;
 import dev.cursedarts.core.*;
 import dev.cursedarts.entity.InfusedBlockEntity;
 import dev.cursedarts.technique.domain.Domains;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -24,7 +28,18 @@ public final class MobAbilities {
         if (r < shrine) data.setTechnique("shrine");
         else if (r < shrine + gamble) data.setTechnique("idle_death_gamble");
         else if (r < shrine + gamble + boogie) data.setTechnique("boogie_woogie");
-        else if (r < shrine + gamble + boogie + CEConfig.MOB_REINFORCE_CHANCE.get()) data.setFlag("reinforced", true);
+        else if (r >= shrine + gamble + boogie + CEConfig.MOB_CURSE_CHANCE.get()) return;
+        data.setFlag("reinforced", true);
+        AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.addPermanentModifier(new AttributeModifier("cursedarts curse", 8, AttributeModifier.Operation.ADDITION));
+            mob.setHealth(mob.getMaxHealth());
+        }
+        if (!mob.hasCustomName()) {
+            mob.setCustomName(data.technique().isEmpty() ? Component.translatable("entity.cursedarts.curse")
+                    : Component.translatable("entity.cursedarts.curse_with",
+                    Component.translatable("technique.cursedarts." + data.technique())));
+        }
     }
 
     public static void tick(Mob mob) {

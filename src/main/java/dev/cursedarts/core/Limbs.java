@@ -154,7 +154,7 @@ public final class Limbs {
         }
 
         boolean jackpot = Jackpot.active(p); // в джекпоте RCT работает сама
-        if (jackpot && mask(p) != 0 && now % 30 == 0) restoreOne(p);
+        if (jackpot && mask(p) != 0 && now % 10 == 0) restoreOne(p);
 
         boolean active = data.flag("rctHeld") && learned(p) && p.isAlive() && !Guard.ceLocked(p)
                 && data.ce() >= RCT_COST && (mask(p) != 0 || p.getHealth() < p.getMaxHealth());
@@ -164,12 +164,12 @@ public final class Limbs {
             return;
         }
         data.spend(RCT_COST);
-        if (now % 8 == 0) p.heal(1);
+        if (now % (jackpot ? 3 : 8) == 0) p.heal(1);
         if (now % 3 == 0) Effects.burst(p.serverLevel(), Effects.flame(RCT_COLOR), p.position().add(0, 1, 0), 2, 0.3, 0.03);
         if (now % 20 == 0) Effects.sound(p, SoundEvents.BEACON_AMBIENT, 0.8F, 1.8F);
         if (mask(p) != 0) {
             int progress = data.getInt("rctLimb") + 1;
-            if (progress >= 50) {
+            if (progress >= (jackpot ? 12 : 50)) {
                 restoreOne(p);
                 progress = 0;
             }

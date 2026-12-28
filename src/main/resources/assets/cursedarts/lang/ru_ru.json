@@ -78,5 +78,11 @@
   "limb.cursedarts.3": "левая нога",
   "advancement.cursedarts.rct.title": "На волоске",
   "advancement.cursedarts.rct.description": "Пережить смертельный удар и постичь обратную проклятую технику",
-  "entity.cursedarts.severed_limb": "Отрубленная конечность"
+  "entity.cursedarts.severed_limb": "Отрубленная конечность",
+  "ability.cursedarts.select": "Выбор цели",
+  "message.cursedarts.selected": "Выбрано целей: %s",
+  "message.cursedarts.select_cleared": "Выделение снято",
+  "message.cursedarts.mob_jackpot": "§6%s выбивает JACKPOT!",
+  "entity.cursedarts.curse": "Проклятие",
+  "entity.cursedarts.curse_with": "Проклятие: %s"
 }

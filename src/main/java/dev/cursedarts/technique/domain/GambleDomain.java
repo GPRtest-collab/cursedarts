@@ -14,7 +14,8 @@ import java.util.List;
 public class GambleDomain extends Domain {
     @Override public float radius() { return 13; }
     @Override public int duration() { return 500; }
-    @Override public float cost() { return 150; }
+    @Override public float cost() { return 90; }
+    @Override public int cooldown() { return 700; }
     @Override public int color() { return 0xC98A10; }
     @Override public String id() { return "idle_death_gamble"; }
 

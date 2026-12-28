@@ -78,5 +78,11 @@
   "limb.cursedarts.3": "left leg",
   "advancement.cursedarts.rct.title": "By a Thread",
   "advancement.cursedarts.rct.description": "Survive a deadly blow and grasp the Reversed Cursed Technique",
-  "entity.cursedarts.severed_limb": "Severed Limb"
+  "entity.cursedarts.severed_limb": "Severed Limb",
+  "ability.cursedarts.select": "Select",
+  "message.cursedarts.selected": "Targets selected: %s",
+  "message.cursedarts.select_cleared": "Selection cleared",
+  "message.cursedarts.mob_jackpot": "§6%s hits the JACKPOT!",
+  "entity.cursedarts.curse": "Curse",
+  "entity.cursedarts.curse_with": "Curse: %s"
 }

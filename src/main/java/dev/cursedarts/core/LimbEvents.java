@@ -4,6 +4,7 @@ import dev.cursedarts.CursedArts;
 import dev.cursedarts.entity.DomainEntity;
 import dev.cursedarts.entity.SlashEntity;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -28,16 +29,16 @@ public final class LimbEvents {
     /** Шанс отрубить конечность: только острое. */
     private static float chance(DamageSource source) {
         Entity direct = source.getDirectEntity();
-        if (direct instanceof SlashEntity) return 0.15F;
+        if (direct instanceof SlashEntity) return 0.2F;
         if (direct instanceof DomainEntity domain) return domain.theme() == 0 ? 0.03F : 0;
-        if (direct instanceof ThrownTrident) return 0.08F;
+        if (direct instanceof ThrownTrident) return 0.18F;
         if (!(direct instanceof LivingEntity attacker)) return 0;
         if (source.is(DamageTypes.INDIRECT_MAGIC)) { // Cleave
-            return "shrine".equals(CEData.of(attacker).technique()) ? 0.3F : 0;
+            return "shrine".equals(CEData.of(attacker).technique()) ? 0.35F : 0;
         }
         if (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)) {
             Item item = attacker.getMainHandItem().getItem();
-            return item instanceof SwordItem || item instanceof AxeItem ? 0.07F : 0;
+            return item instanceof SwordItem || item instanceof AxeItem ? 0.2F : 0;
         }
         return 0;
     }
@@ -46,7 +47,26 @@ public final class LimbEvents {
     public static void onDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.isCreative()) return;
         if (event.getAmount() < 2 || event.getAmount() >= p.getHealth()) return;
-        if (p.getRandom().nextFloat() < chance(event.getSource())) Limbs.sever(p);
+        float chance = chance(event.getSource());
+        if (chance <= 0) return;
+        CEData data = CEData.of(p);
+        // каждый острый удар без потери повышает шанс следующего
+        int streak = data.getInt("cutStreak");
+        if (p.getRandom().nextFloat() < chance + (chance >= 0.1F ? streak * 0.06F : 0)) {
+            data.setInt("cutStreak", 0);
+            Limbs.sever(p);
+        } else {
+            data.setInt("cutStreak", streak + 1);
+        }
+    }
+
+    /** Джекпот: тело чинится быстрее, чем его ломают. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onJackpotDamage(LivingDamageEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (!Jackpot.active(victim) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        float amount = event.getAmount() * (victim instanceof ServerPlayer ? 0.5F : 0.35F);
+        event.setAmount(Math.max(0, Math.min(amount, victim.getHealth() - 1)));
     }
 
     @SubscribeEvent

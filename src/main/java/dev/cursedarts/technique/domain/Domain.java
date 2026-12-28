@@ -16,6 +16,9 @@ public abstract class Domain {
     /** Ключ названия: domain.cursedarts.<id>. */
     public abstract String id();
 
+    /** Перезарядка в тиках, считая от раскрытия. */
+    public int cooldown() { return 1200; }
+
     /** Есть ли открытый вариант (без барьера). */
     public boolean canBeOpen() { return false; }
     public float openRadius() { return radius() * 1.7F; }

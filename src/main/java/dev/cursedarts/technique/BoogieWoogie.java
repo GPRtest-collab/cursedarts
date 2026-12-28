@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -15,16 +17,20 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Boogie Woogie: хлопок меняет местами носителей проклятой энергии. */
 public class BoogieWoogie implements Technique {
     private static final double RANGE = 32;
     private static final float ARM_COST = 15;
+    public static final String[] SLOTS = {"sel1", "sel2"};
 
     @Override
     public String id() { return "boogie_woogie"; }
 
     @Override
-    public java.util.List<String> abilities() { return java.util.List.of("swap"); }
+    public java.util.List<String> abilities() { return java.util.List.of("swap", "select"); }
 
     public static boolean hasCursedEnergy(Entity e) {
         if (e instanceof InfusedBlockEntity block) return block.infused();
@@ -58,6 +64,10 @@ public class BoogieWoogie implements Technique {
         CEData data = CEData.of(player);
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
+        if (ability == 1) {
+            select(player);
+            return;
+        }
         if (now < data.getLong("cooldown")) return;
         if (data.holdingBlock()) { message(player, "hands_busy"); return; }
         if (data.charge(BodyPart.RIGHT_ARM) < ARM_COST || data.charge(BodyPart.LEFT_ARM) < ARM_COST) {
@@ -68,26 +78,87 @@ public class BoogieWoogie implements Technique {
         clap(player);
         data.setLong("cooldown", now + 20);
 
-        Entity first = null;
-        if (now < data.getLong("markUntil")) first = level.getEntity(data.getInt("mark"));
-        Entity target = aim(player, first == null ? -1 : first.getId());
-        if (target == null) return; // ложный хлопок: заряд остаётся
-
-        if (sneaking && first == null) {
-            data.setInt("mark", target.getId());
-            data.setLong("markUntil", now + 100);
-            Effects.burst(level, Effects.spark(data.color()), target.getBoundingBox().getCenter(), 20, 0.4, 0.05);
-            message(player, "marked");
-            return;
+        List<LivingEntity> picked = selected(player);
+        Entity a = player;
+        Entity b;
+        if (picked.size() == 2) { // две цели меняются друг с другом
+            a = picked.get(0);
+            b = picked.get(1);
+        } else if (picked.size() == 1) { // с целью меняется брошенный блок, а без него сам игрок
+            InfusedBlockEntity block = ownBlock(player);
+            b = picked.get(0);
+            if (block != null) a = block;
+        } else {
+            b = aim(player, -1);
         }
-        Entity a = first != null && hasCursedEnergy(first) && first.distanceTo(player) <= RANGE ? first : player;
-        if (swap(a, target, data.color())) {
-            data.setLong("markUntil", 0);
+        if (b == null) return; // ложный хлопок: заряд остаётся
+        if (swap(a, b, data.color())) {
             data.setCharge(BodyPart.RIGHT_ARM, data.charge(BodyPart.RIGHT_ARM) - ARM_COST);
             data.setCharge(BodyPart.LEFT_ARM, data.charge(BodyPart.LEFT_ARM) - ARM_COST);
         } else {
             message(player, "no_room");
         }
+    }
+
+    /** Напитанный блок этого игрока: сначала тот, на который смотрят, иначе любой в полёте. */
+    private static InfusedBlockEntity ownBlock(ServerPlayer player) {
+        if (aim(player, -1) instanceof InfusedBlockEntity aimed) return aimed;
+        for (InfusedBlockEntity block : player.level().getEntitiesOfClass(InfusedBlockEntity.class,
+                player.getBoundingBox().inflate(RANGE), x -> x.infused() && x.getOwner() == player)) {
+            return block;
+        }
+        return null;
+    }
+
+    /** Выделенные цели, которые всё ещё в пределах техники. */
+    private static List<LivingEntity> selected(ServerPlayer player) {
+        CEData data = CEData.of(player);
+        List<LivingEntity> list = new ArrayList<>();
+        for (String key : SLOTS) {
+            int id = data.getInt(key) - 1;
+            if (id < 0) continue;
+            if (player.level().getEntity(id) instanceof LivingEntity e && hasCursedEnergy(e) && e.distanceTo(player) <= RANGE) {
+                list.add(e);
+            } else {
+                data.setInt(key, 0);
+            }
+        }
+        return list;
+    }
+
+    private static void store(ServerPlayer player, List<LivingEntity> list) {
+        for (int i = 0; i < SLOTS.length; i++) {
+            CEData.of(player).setInt(SLOTS[i], i < list.size() ? list.get(i).getId() + 1 : 0);
+        }
+    }
+
+    private static void select(ServerPlayer player) {
+        List<LivingEntity> list = selected(player);
+        if (!(aim(player, -1) instanceof LivingEntity target)) { // смотрим мимо: снять выделение
+            list.forEach(e -> e.removeEffect(MobEffects.GLOWING));
+            store(player, List.of());
+            message(player, "select_cleared");
+            return;
+        }
+        if (list.remove(target)) {
+            target.removeEffect(MobEffects.GLOWING);
+        } else {
+            if (list.size() == SLOTS.length) list.remove(0).removeEffect(MobEffects.GLOWING);
+            list.add(target);
+            Effects.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.4F);
+        }
+        store(player, list);
+        player.displayClientMessage(Component.translatable("message.cursedarts.selected", list.size()), true);
+        glow(player);
+    }
+
+    /** Держит обводку на выделенных, пока они в радиусе. Вызывается из тика игрока. */
+    public static void glow(ServerPlayer player) {
+        if (!"boogie_woogie".equals(CEData.of(player).technique())) {
+            for (String key : SLOTS) CEData.of(player).setInt(key, 0);
+            return;
+        }
+        for (LivingEntity e : selected(player)) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 15, 0, false, false, false));
     }
 
     @Override

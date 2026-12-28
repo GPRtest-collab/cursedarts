@@ -21,7 +21,14 @@ public final class Jackpot {
     public static boolean active(LivingEntity e) { return left(e) > 0; }
 
     public static void start(ServerLevel level, LivingEntity e) {
-        int time = e instanceof ServerPlayer ? DURATION : 600; // у мобов короче
+        int time = e instanceof ServerPlayer ? DURATION : 1200; // у мобов минута
+        CEData.of(e).setLong("domainCooldown", 0);
+        if (!(e instanceof ServerPlayer)) {
+            e.setHealth(e.getMaxHealth());
+            for (ServerPlayer near : level.players()) {
+                if (near.distanceTo(e) < 48) near.sendSystemMessage(Component.translatable("message.cursedarts.mob_jackpot", e.getDisplayName()));
+            }
+        }
         CEData.of(e).setLong("jackpotUntil", level.getGameTime() + time);
         Effects.sound(e, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 2.0F, 1.0F);
         Effects.sound(e, SoundEvents.PLAYER_LEVELUP, 2.0F, 0.7F);
@@ -47,8 +54,12 @@ public final class Jackpot {
                 data.setInvestedAt(p, now);
             }
         }
-        if (now % 20 == 0) e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, false, false, false));
-        if (now % 6 == 0) {
+        if (now % 3 == 0) e.heal(1); // около 7 здоровья в секунду
+        if (!(e instanceof ServerPlayer) && now % 20 == 0) {
+            e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 0, false, false, false));
+            e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30, 0, false, false, false));
+        }
+        if (now % (e instanceof ServerPlayer ? 6 : 2) == 0) {
             Effects.burst((ServerLevel) e.level(), Effects.flame(data.color()), e.position().add(0, 1, 0), 3, 0.35, 0.03);
         }
     }

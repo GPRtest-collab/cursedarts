@@ -9,6 +9,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -43,6 +47,7 @@ final class SelfTest {
             level.setBlockAndUpdate(base.offset(3, 0, 0), Blocks.OAK_LOG.defaultBlockState());
             level.setBlockAndUpdate(base.offset(3, 1, 0), Blocks.OAK_LEAVES.defaultBlockState());
             level.setBlockAndUpdate(base.offset(-3, 0, 0), Blocks.CHEST.defaultBlockState());
+            if (level.getBlockEntity(base.offset(-3, 0, 0)) instanceof ChestBlockEntity chest) chest.setItem(5, new ItemStack(Items.DIAMOND, 7));
             level.setBlockAndUpdate(base.offset(0, -1, 3), Blocks.AIR.defaultBlockState());
             Zombie zombie = EntityType.ZOMBIE.spawn(level, base, MobSpawnType.COMMAND);
             check(zombie != null, "zombie did not spawn");
@@ -57,7 +62,8 @@ final class SelfTest {
         } else if (tick == 90) {
             check(level.getBlockState(base.offset(3, 0, 0)).isAir(), "log was not hidden");
             check(level.getBlockState(base.offset(3, 1, 0)).isAir(), "leaves were not hidden");
-            check(level.getBlockState(base.offset(-3, 0, 0)).is(Blocks.CHEST), "chest must stay");
+            check(level.getBlockState(base.offset(-3, 0, 0)).isAir(), "chest was not hidden");
+            check(level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(8)).isEmpty(), "chest spilled its items");
             check(level.getBlockState(base.offset(0, -1, 3)).is(ModContent.DOMAIN_BARRIER.get()), "no floor over a hole");
             check(level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no floor");
             if (domain != null) domain.collapse();
@@ -66,6 +72,8 @@ final class SelfTest {
             check(level.getBlockState(base.offset(3, 1, 0)).is(Blocks.OAK_LEAVES), "leaves were not restored");
             check(level.getBlockState(base.offset(0, -1, 3)).isAir(), "hole was not restored");
             check(!level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "floor was not restored");
+            check(level.getBlockEntity(base.offset(-3, 0, 0)) instanceof ChestBlockEntity chest
+                    && chest.getItem(5).is(Items.DIAMOND) && chest.getItem(5).getCount() == 7, "chest content was not restored");
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty");
             check(event.getServer().getAdvancements().getAdvancement(CursedArts.id("rct")) != null, "rct advancement missing");
             if (tick < 100000) {

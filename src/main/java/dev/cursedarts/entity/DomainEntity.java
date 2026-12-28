@@ -61,6 +61,8 @@ public class DomainEntity extends VisualEntity {
     // барабаны Idle Death Gamble
     private static final EntityDataAccessor<Integer> THEME = SynchedEntityData.defineId(DomainEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> REELS = SynchedEntityData.defineId(DomainEntity.class, EntityDataSerializers.INT);
+    // во время столкновения: тема соперника + 1, его половина там, куда смотрит FACING
+    private static final EntityDataAccessor<Integer> CLASH = SynchedEntityData.defineId(DomainEntity.class, EntityDataSerializers.INT);
     private int spinTicks, misses;
     private int[] result = {1, 2, 3};
     private boolean winning;
@@ -119,6 +121,8 @@ public class DomainEntity extends VisualEntity {
     public float facing() { return entityData.get(FACING); }
     public float power() { return power; }
     public int theme() { return entityData.get(THEME); }
+    /** Тема половины соперника или -1, если столкновения нет. */
+    public int clashTheme() { return entityData.get(CLASH) - 1; }
     public int reels() { return entityData.get(REELS); }
     public boolean inClash() { return challenger != null; }
     public boolean isParticipant(LivingEntity e) { return isOwner(e) || e.getUUID().equals(challenger); }
@@ -150,11 +154,11 @@ public class DomainEntity extends VisualEntity {
         entityData.define(OPEN, false);
         entityData.define(FACING, 0F);
         entityData.define(THEME, 0);
+        entityData.define(CLASH, 0);
         entityData.define(REELS, 0);
     }
 
     private void build(ServerLevel level) {
-        BlockState front = (theme() == 1 ? ModContent.DOMAIN_BARRIER_WHITE : ModContent.DOMAIN_BARRIER).get().defaultBlockState().setValue(DomainBarrierBlock.FRONT, true);
         DomainStore store = DomainStore.get(level);
         int floorY = getBlockY() - 1;
         for (int i = 0; i < perTick && !toBuild.isEmpty(); i++) {
@@ -169,6 +173,7 @@ public class DomainEntity extends VisualEntity {
                     continue;
                 }
             }
+            BlockState front = barrierFor(pos).defaultBlockState().setValue(DomainBarrierBlock.FRONT, true);
             if (store.replace(level, getUUID(), pos, front)) placed.add(pos);
         }
     }
@@ -211,7 +216,69 @@ public class DomainEntity extends VisualEntity {
         clashLeft = CLASH_TICKS;
         ownerScore = level.getEntity(owner) instanceof LivingEntity l ? startScore(l) : 0;
         challengerScore = startScore(by);
+        Domain theirs = domainOf(by);
+        entityData.set(CLASH, theirs instanceof GambleDomain ? 2 : 1);
+        Vec3 dir = by.position().subtract(position()).multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1) dir = Vec3.directionFromRotation(0, by.getYRot()).reverse();
+        dir = dir.normalize();
+        entityData.set(FACING, (float) Math.toDegrees(Math.atan2(-dir.x, dir.z)));
+        trapped.add(owner);
+        trapped.add(challenger);
+        // соперник оказывается внутри, на своей половине
+        if (!open() && by.distanceTo(this) > radius() - 2) {
+            Vec3 at = position().add(dir.scale(radius() * 0.45));
+            by.teleportTo(at.x, getY(), at.z);
+        }
+        paint(level);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.END_PORTAL_SPAWN, getSoundSource(), 2.0F, 1.6F);
+    }
+
+    private static Domain domainOf(LivingEntity e) {
+        Technique t = Techniques.get(CEData.of(e).technique());
+        return t == null ? null : t.domain();
+    }
+
+    /** Блок купола в этой точке: у каждой половины свой цвет. */
+    private net.minecraft.world.level.block.Block barrierFor(BlockPos pos) {
+        int theme = theme();
+        if (inClash()) {
+            Vec3 dir = Vec3.directionFromRotation(0, facing());
+            if ((pos.getX() + 0.5 - getX()) * dir.x + (pos.getZ() + 0.5 - getZ()) * dir.z > 0) theme = clashTheme();
+        }
+        return (theme == 1 ? ModContent.DOMAIN_BARRIER_WHITE : ModContent.DOMAIN_BARRIER).get();
+    }
+
+    private void paint(ServerLevel level) {
+        for (BlockPos pos : placed) {
+            BlockState now = level.getBlockState(pos);
+            net.minecraft.world.level.block.Block want = barrierFor(pos);
+            if (now.getBlock() instanceof DomainBarrierBlock && !now.is(want)) level.setBlock(pos, want.defaultBlockState(), 2 | 16);
+        }
+    }
+
+    /** Столкновение закончилось в пользу соперника: тот же купол переходит к нему. */
+    private void takeOver(ServerLevel level, LivingEntity winner, boolean open) {
+        Domain domain = domainOf(winner);
+        if (domain == null || open()) { // открытую территорию переделывать не во что
+            collapse();
+            openFor(level, winner, open);
+            return;
+        }
+        float yaw = facing() + 180;
+        owner = winner.getUUID();
+        technique = CEData.of(winner).technique();
+        power = CEData.of(winner).ce();
+        challenger = null;
+        clashTotal = tickCount; // длительность отсчитывается заново
+        spinTicks = 0;
+        misses = 0;
+        entityData.set(THEME, domain instanceof GambleDomain ? 1 : 0);
+        entityData.set(CLASH, 0);
+        entityData.set(COLOR, domain.color());
+        entityData.set(FACING, yaw);
+        entityData.set(REELS, 123);
+        paint(level);
+        Effects.sound(winner, SoundEvents.WARDEN_SONIC_BOOM, 2.0F, 0.8F);
     }
 
     /** Игрок давит своей энергией: не чаще раза в 3 тика, стоит 4 CE. */
@@ -227,7 +294,12 @@ public class DomainEntity extends VisualEntity {
 
     private void tickClash(ServerLevel level, LivingEntity a) {
         LivingEntity b = level.getEntity(challenger) instanceof LivingEntity l && l.isAlive() ? l : null;
-        if (b == null) { challenger = null; return; }
+        if (b == null) {
+            challenger = null;
+            entityData.set(CLASH, 0);
+            paint(level);
+            return;
+        }
         clashTotal++; // время столкновения не съедает длительность территории
         clashLeft--;
         if (clashLeft % 5 == 0) {
@@ -249,11 +321,12 @@ public class DomainEntity extends VisualEntity {
         boolean ownerWins = ownerScore >= challengerScore;
         outcome(a, ownerWins);
         outcome(b, !ownerWins);
-        boolean open = challengerOpen;
-        challenger = null;
         if (!ownerWins) {
-            collapse();
-            openFor(level, b, open);
+            takeOver(level, b, challengerOpen);
+        } else {
+            challenger = null;
+            entityData.set(CLASH, 0);
+            paint(level);
         }
     }
 
@@ -326,10 +399,8 @@ public class DomainEntity extends VisualEntity {
         float r = radius();
         double ownerDist = master == null ? 0 : Math.sqrt(Math.pow(master.getX() - getX(), 2) + Math.pow(master.getZ() - getZ(), 2));
         if (master == null && inClash()) { // хозяин пал во время столкновения
-            LivingEntity b = level.getEntity(challenger) instanceof LivingEntity l && l.isAlive() ? l : null;
-            boolean open = challengerOpen;
-            collapse();
-            if (b != null) openFor(level, b, open);
+            if (level.getEntity(challenger) instanceof LivingEntity b && b.isAlive()) takeOver(level, b, challengerOpen);
+            else collapse();
             return;
         }
         if (domain == null || master == null || tickCount - clashTotal >= domain.duration() || ownerDist > r + (open() ? 0 : 2)) {

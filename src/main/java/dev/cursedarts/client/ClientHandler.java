@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class ClientHandler {
-    static Net.Sync data = new Net.Sync(0, 1, 0, 0, 0, "", 0, false, 0x2FA8FF, 0);
+    static Net.Sync data = new Net.Sync(0, 1, 0, 0, 0, "", 0, false, 0x2FA8FF, 0, -1, -1);
     static final Map<Integer, Net.Visual> VISUALS = new HashMap<>();
     static Net.Settings pendingSettings;
     static final Map<Integer, Integer> POSES = new HashMap<>();
