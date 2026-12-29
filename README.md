@@ -1,4 +1,4 @@
-# Cursed Arts (Forge 1.20.1), версия 0.8.0
+# Cursed Arts (Forge 1.20.1), версия 0.8.1
 
 Нужны Forge 47.3.0+ и **playerAnimator** (Forge, 1.20.1). Готовый jar: вкладка Actions, артефакт `cursedarts-jar`.
 
@@ -34,7 +34,7 @@ Supernova: шарик летит, куда смотришь; повторно B 
 Slicing Exorcism: два шарика сжимаются в летящий режущий диск.
 
 **Disaster Flames:** Ember Insects (жуки-угли липнут и взрываются), Volcanoes (держать B, навестись на пол или стену,
-отпустить), Maximum: Meteor (держать B 2,5 секунды, навестись, отпустить), Heat Touch (переключатель: удары поджигают).
+отпустить), Maximum: Meteor (держать B 2,5 секунды, навестись, отпустить), Heat Touch (переключатель: удары с CE поджигают).
 Территория: Coffin of the Iron Mountain.
 
 **Simple Domain (U):** круг под ногами гасит гарантированное попадание чужой территории. Нужно от 20% CE в ногах,
@@ -55,7 +55,7 @@ Slicing Exorcism: два шарика сжимаются в летящий ре�
 **RCT:** открывается, если выжить на волоске (осталось 1 сердце или меньше после удара). Белая энергия
 лечит и отращивает конечности, тратя много CE. Для проверки: `/cursedarts rct` и `/cursedarts cut`.
 
-**Shrine:** Cutting Touch (переключатель: удары режут, 15 CE за удар), Dismantle (Shift: три разреза), Cleave (вплотную, сильнее по крепким целям), Fuga (50% в обеих руках).
+**Shrine:** Cutting Touch (переключатель: удары с CE режут, +15 CE за удар), Dismantle (Shift: три разреза), Cleave (вплотную, сильнее по крепким целям), Fuga (50% в обеих руках).
 Территория: CE в обе руки, Y (или Shift+Y).
 
 Шансы мобов: `curseBoogieWoogie`, `curseShrine`, `curseIdleDeathGamble`, `curseBloodManipulation`, `curseDisasterFlames`, `cursePlain`, `ceRegenPercentPerSecond` в `config/cursedarts-common.toml`.

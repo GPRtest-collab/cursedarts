@@ -49,6 +49,7 @@ public class DomainEntity extends VisualEntity {
     private final Set<BlockPos> placed = new LinkedHashSet<>();
     private final Set<BlockPos> protectedBlocks = new HashSet<>();
     private int perTick;
+    private Map<BlockPos, BlockState> scenery; // пещера вулкана, строится после того как купол сомкнулся
 
     // столкновение территорий
     public static final int CLASH_TICKS = 100;
@@ -237,13 +238,42 @@ public class DomainEntity extends VisualEntity {
         return t == null ? null : t.domain();
     }
 
-    /** Блок купола в этой точке: у каждой половины свой цвет. */
-    private net.minecraft.world.level.block.Block barrierFor(BlockPos pos) {
-        int theme = theme();
+    private int themeAt(BlockPos pos) {
         if (inClash()) {
             Vec3 dir = Vec3.directionFromRotation(0, facing());
-            if ((pos.getX() + 0.5 - getX()) * dir.x + (pos.getZ() + 0.5 - getZ()) * dir.z > 0) theme = clashTheme();
+            if ((pos.getX() + 0.5 - getX()) * dir.x + (pos.getZ() + 0.5 - getZ()) * dir.z > 0) return clashTheme();
         }
+        return theme();
+    }
+
+    /** Ставит декорации там, где сейчас территория вулкана, и убирает там, где её больше нет. */
+    private void decorate(ServerLevel level) {
+        if (open() || tickCount < BUILD_TICKS) return;
+        if (scenery == null) {
+            if (theme() != 2 && clashTheme() != 2) return;
+            scenery = VolcanoInterior.plan(blockPosition(), radius());
+        }
+        DomainStore store = DomainStore.get(level);
+        scenery.forEach((pos, state) -> {
+            if (protectedBlocks.contains(pos)) return;
+            BlockState want;
+            if (themeAt(pos) == 2) {
+                if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty() && pos.getY() >= getBlockY()
+                        && !state.is(ModContent.DOMAIN_FIRE.get())) return; // никого не замуровываем
+                want = state;
+            } else if (level.getBlockState(pos).is(state.getBlock())) {
+                want = placed.contains(pos) ? barrierFor(pos).defaultBlockState() : Blocks.AIR.defaultBlockState();
+            } else {
+                return;
+            }
+            if (store.contains(pos)) level.setBlock(pos, want, 2 | 16);
+            else store.replace(level, getUUID(), pos, want);
+        });
+    }
+
+    /** Блок купола в этой точке: у каждой половины свой цвет. */
+    private net.minecraft.world.level.block.Block barrierFor(BlockPos pos) {
+        int theme = themeAt(pos);
         return (theme == 1 ? ModContent.DOMAIN_BARRIER_WHITE : ModContent.DOMAIN_BARRIER).get();
     }
 
@@ -253,6 +283,7 @@ public class DomainEntity extends VisualEntity {
             net.minecraft.world.level.block.Block want = barrierFor(pos);
             if (now.getBlock() instanceof DomainBarrierBlock && !now.is(want)) level.setBlock(pos, want.defaultBlockState(), 2 | 16);
         }
+        decorate(level);
     }
 
     /** Столкновение закончилось в пользу соперника: тот же купол переходит к нему. */
@@ -407,7 +438,10 @@ public class DomainEntity extends VisualEntity {
             return;
         }
         build(level);
-        if (!open() && tickCount == BUILD_TICKS) clearInside(level);
+        if (!open() && tickCount == BUILD_TICKS) {
+            clearInside(level);
+            decorate(level);
+        }
         if (inClash()) {
             tickClash(level, master);
             if (isRemoved()) return;

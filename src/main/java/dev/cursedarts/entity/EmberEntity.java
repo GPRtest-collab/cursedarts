@@ -52,6 +52,11 @@ public class EmberEntity extends VisualEntity {
             if (--fuse <= 0) pop(level);
             return;
         }
+        LivingEntity prey = sticky && tickCount > 2 ? nearestPrey(level, owner, position(), 8) : null;
+        if (prey != null) { // жук заметил цель и заворачивает к ней
+            Vec3 to = prey.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.75);
+            velocity = velocity.scale(0.65).add(to.scale(0.35));
+        }
         velocity = sticky // жуки мечутся, плевки жерл летят дугой
                 ? velocity.add((random.nextFloat() - 0.5) * 0.08, (random.nextFloat() - 0.5) * 0.06, (random.nextFloat() - 0.5) * 0.08)
                 : velocity.add(0, -0.03, 0);
@@ -76,7 +81,23 @@ public class EmberEntity extends VisualEntity {
             return;
         }
         setPos(to);
-        if (tickCount > 30) pop(level);
+        if (tickCount > 40) pop(level);
+    }
+
+    /** Ближайший видимый враг: для игрока монстры и другие игроки, для моба его цель и игроки. */
+    static LivingEntity nearestPrey(ServerLevel level, LivingEntity owner, Vec3 from, double range) {
+        LivingEntity best = null;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(from, from).inflate(range),
+                e -> e != owner && e.isAlive() && !e.isSpectator() && !e.isAlliedTo(owner))) {
+            boolean enemy = e instanceof net.minecraft.world.entity.player.Player p ? !p.isCreative()
+                    : owner instanceof net.minecraft.world.entity.Mob mob ? mob.getTarget() == e
+                    : e instanceof net.minecraft.world.entity.monster.Enemy;
+            if (!enemy || best != null && e.distanceToSqr(from) >= best.distanceToSqr(from)) continue;
+            Vec3 center = e.getBoundingBox().getCenter();
+            if (level.clip(new ClipContext(from, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType()
+                    == HitResult.Type.MISS) best = e;
+        }
+        return best;
     }
 
     private void land(ServerLevel level) {

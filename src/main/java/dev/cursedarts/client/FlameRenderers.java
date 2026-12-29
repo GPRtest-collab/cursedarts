@@ -67,11 +67,11 @@ final class FlameRenderers {
         @Override
         public void render(VolcanoEntity volcano, float yaw, float partial, PoseStack pose, MultiBufferSource buffer, int light) {
             float age = volcano.tickCount + partial;
-            float grow = Math.min(1, age / 15F) * Mth.clamp((VolcanoEntity.LIFE - age) / 15F, 0, 1);
-            if (grow <= 0) return;
+            float out = Math.min(1, age / 3F); // выскакивает за три тика
+            float jolt = age >= 3 && age < 7 ? Mth.sin((age - 3) / 4F * Mth.PI) * 0.18F : 0;
             pose.pushPose();
             pose.mulPose(volcano.face().getRotation()); // ось Y смотрит от поверхности
-            pose.scale(grow, grow, grow);
+            pose.translate(0, (out - 1) * 0.75F + jolt, 0);
             block(blocks, pose, buffer, Blocks.BASALT, 0, 0, 0, 1.4F, 0.25F, 1.4F);
             block(blocks, pose, buffer, Blocks.BLACKSTONE, 0, 0.25F, 0, 1.0F, 0.25F, 1.0F);
             block(blocks, pose, buffer, Blocks.BASALT, 0, 0.5F, 0, 0.7F, 0.2F, 0.7F);

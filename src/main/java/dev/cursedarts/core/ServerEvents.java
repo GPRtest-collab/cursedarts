@@ -127,7 +127,8 @@ public final class ServerEvents {
                 event.setAmount(hit.damage());
                 cursed |= hit.cursed();
                 flash = hit.flash();
-                if (attacker instanceof ServerPlayer sp) {
+                data.setFlag("cutHit", false);
+                if (hit.cursed() && attacker instanceof ServerPlayer sp) {
                     float extra = Touch.onHit(sp, victim);
                     event.setAmount(event.getAmount() + extra);
                     cursed |= extra > 0;

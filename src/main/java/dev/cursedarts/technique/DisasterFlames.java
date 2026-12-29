@@ -93,7 +93,7 @@ public class DisasterFlames implements Technique {
             List<VolcanoEntity> mine = level.getEntitiesOfClass(VolcanoEntity.class, player.getBoundingBox().inflate(64),
                     v -> v.ownedBy(player));
             mine.sort(Comparator.comparingInt((VolcanoEntity v) -> v.tickCount).reversed());
-            for (int i = 0; i <= mine.size() - 3; i++) mine.get(i).discard(); // не больше трёх
+            for (int i = 0; i <= mine.size() - 3; i++) mine.get(i).crumble(); // не больше трёх
             var face = hit.getDirection();
             VolcanoEntity.spawn(level, player, hit.getLocation().add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.02)), face);
             Net.animate(player, "punch_right");

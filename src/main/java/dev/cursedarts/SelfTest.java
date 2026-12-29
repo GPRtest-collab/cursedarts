@@ -79,6 +79,26 @@ final class SelfTest {
             check(event.getServer().getAdvancements().getAdvancement(CursedArts.id("awaken")) != null, "awaken advancement missing");
             check(Techniques.get("blood_manipulation") != null, "blood manipulation missing");
             check(Techniques.get("disaster_flames").domain() != null, "disaster flames missing");
+            var zombies = level.getEntitiesOfClass(Zombie.class, new AABB(base).inflate(6));
+            check(!zombies.isEmpty(), "zombie is gone");
+            if (!zombies.isEmpty()) {
+                CEData.of(zombies.get(0)).setTechnique("disaster_flames");
+                DomainEntity.spawn(level, zombies.get(0), Techniques.get("disaster_flames").domain(), 100, false);
+                var found = level.getEntitiesOfClass(DomainEntity.class, new AABB(base).inflate(5), d -> !d.isRemoved());
+                check(!found.isEmpty(), "volcano domain did not spawn");
+                if (!found.isEmpty()) domain = found.get(0);
+            }
+        } else if (tick == 170) {
+            check(level.getBlockState(base.offset(5, -1, 0)).getBlock() instanceof dev.cursedarts.core.DomainBarrierBlock
+                    && !level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no volcano floor");
+            check(level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_ROCK.get())
+                    || level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_STONE.get())
+                    || level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_MAGMA.get()), "no volcano ceiling");
+            if (domain != null) domain.collapse();
+        } else if (tick == 180) {
+            check(level.getBlockState(base.offset(0, 12, 0)).isAir(), "volcano ceiling stayed");
+            check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log lost after volcano");
+            check(DomainStore.get(level).domains().isEmpty(), "store is not empty after volcano");
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;

@@ -2,7 +2,9 @@ package dev.cursedarts.entity;
 
 import dev.cursedarts.core.Effects;
 import dev.cursedarts.core.ModContent;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -12,6 +14,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Жерло на полу или стене: после задержки плюётся огнём в ближайшего врага. */
@@ -28,7 +32,25 @@ public class VolcanoEntity extends VisualEntity {
         v.entityData.set(FACE, face);
         v.setPos(at);
         level.addFreshEntity(v);
+        v.debris(level);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.LAVA_AMBIENT, v.getSoundSource(), 2.0F, 0.7F);
+    }
+
+    /** Осколки и звук блока, из которого жерло вылезло. */
+    private void debris(ServerLevel level) {
+        Vec3 normal = Vec3.atLowerCornerOf(face().getNormal());
+        BlockState ground = level.getBlockState(BlockPos.containing(position().subtract(normal.scale(0.5))));
+        if (ground.isAir()) ground = Blocks.BASALT.defaultBlockState();
+        Vec3 at = position().add(normal.scale(0.3));
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), at.x, at.y, at.z, 60, 0.5, 0.35, 0.5, 0.15);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BASALT.defaultBlockState()), at.x, at.y, at.z, 30, 0.35, 0.35, 0.35, 0.1);
+        level.playSound(null, at.x, at.y, at.z, ground.getSoundType().getBreakSound(), getSoundSource(), 2.0F, 0.8F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BASALT_BREAK, getSoundSource(), 2.0F, 0.7F);
+    }
+
+    public void crumble() {
+        if (level() instanceof ServerLevel level) debris(level);
+        discard();
     }
 
     public Direction face() { return entityData.get(FACE); }
@@ -47,14 +69,9 @@ public class VolcanoEntity extends VisualEntity {
                     normal.x * 0.05, normal.y * 0.05 + 0.02, normal.z * 0.05);
             return;
         }
-        if (owner == null || !owner.isAlive() || tickCount > LIFE) { discard(); return; }
+        if (owner == null || !owner.isAlive() || tickCount > LIFE) { crumble(); return; }
         if (tickCount < 20 || tickCount % 12 != 0) return;
-        LivingEntity target = null;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(12),
-                e -> e != owner && e.isAlive() && !e.isAlliedTo(owner)
-                        && (e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof net.minecraft.world.entity.player.Player p && !p.isCreative()))) {
-            if (target == null || e.distanceToSqr(this) < target.distanceToSqr(this)) target = e;
-        }
+        LivingEntity target = EmberEntity.nearestPrey(level, owner, position(), 12);
         Vec3 velocity;
         if (target != null) {
             Vec3 to = target.getBoundingBox().getCenter().subtract(mouth);

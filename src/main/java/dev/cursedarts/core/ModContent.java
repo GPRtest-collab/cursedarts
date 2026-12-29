@@ -34,6 +34,26 @@ public final class ModContent {
             () -> new DomainBarrierBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
                     .sound(SoundType.GLASS).lightLevel(s -> 15).emissiveRendering((s, l, p) -> true).isValidSpawn((s, l, p, t) -> false)
                     .pushReaction(PushReaction.BLOCK)));
+    public static final RegistryObject<Block> DOMAIN_ROCK = scenery("domain_rock", 0);
+    public static final RegistryObject<Block> DOMAIN_STONE = scenery("domain_stone", 0);
+    public static final RegistryObject<Block> DOMAIN_MAGMA = scenery("domain_magma", 9);
+    public static final RegistryObject<Block> DOMAIN_LAVA = scenery("domain_lava", 15);
+    public static final RegistryObject<Block> DOMAIN_FIRE = BLOCKS.register("domain_fire",
+            () -> new DomainFireBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                    .noCollission().noOcclusion().lightLevel(s -> 15).emissiveRendering((s, l, p) -> true)
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /** Декорации территории: неломаемые и исчезают вместе с ней. Светящиеся рисуются в полную яркость. */
+    private static RegistryObject<Block> scenery(String name, int light) {
+        return BLOCKS.register(name, () -> {
+            BlockBehaviour.Properties props = BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                    .sound(SoundType.STONE).lightLevel(s -> light).isValidSpawn((s, l, p, t) -> false)
+                    .pushReaction(PushReaction.BLOCK);
+            if (light > 0) props.emissiveRendering((s, l, p) -> true);
+            return new DomainBarrierBlock(props);
+        });
+    }
+
     public static final RegistryObject<EntityType<SeveredLimbEntity>> SEVERED_LIMB =
             entity("severed_limb", SeveredLimbEntity::new, 0.3F, 2, false);
 

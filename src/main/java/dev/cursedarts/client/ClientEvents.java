@@ -66,7 +66,6 @@ public final class ClientEvents {
         ambientParticles(mc);
         ownOutline(mc);
         crawl(mc);
-        volcanoPreview(mc);
         simpleDomainRim(mc);
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
         while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
@@ -134,24 +133,40 @@ public final class ClientEvents {
         if (e.phase == TickEvent.Phase.START) ownOutline(Minecraft.getInstance());
     }
 
-    /** Место будущего жерла видит только тот, кто его ставит: частицы создаются лишь у нас. */
-    private static void volcanoPreview(Minecraft mc) {
-        if (mc.level == null || mc.isPaused() || ClientHandler.POSES.getOrDefault(mc.player.getId(), 0) != 5) return;
-        if (!(mc.player.pick(24, 1, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+    /** Квадрат на месте будущего жерла. Рисуется только у того, кто его ставит. */
+    @SubscribeEvent
+    public static void volcanoPreview(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.player == null
+                || ClientHandler.POSES.getOrDefault(mc.player.getId(), 0) != 5) return;
+        if (!(mc.player.pick(24, e.getPartialTick(), false) instanceof net.minecraft.world.phys.BlockHitResult hit)
                 || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return;
-        var face = hit.getDirection();
-        var normal = net.minecraft.world.phys.Vec3.atLowerCornerOf(face.getNormal());
-        var a = face.getAxis() == net.minecraft.core.Direction.Axis.Y ? new net.minecraft.world.phys.Vec3(1, 0, 0)
-                : new net.minecraft.world.phys.Vec3(0, 1, 0);
-        var b = normal.cross(a);
-        var center = hit.getLocation().add(normal.scale(0.1));
-        for (int i = 0; i < 6; i++) {
-            double angle = mc.player.tickCount * 0.25 + i * Math.PI / 3;
-            var at = center.add(a.scale(Math.cos(angle) * 0.75)).add(b.scale(Math.sin(angle) * 0.75));
-            mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 0, 0, 0);
-        }
-        var tip = center.add(normal.scale(0.7));
-        mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, tip.x, tip.y, tip.z, 0, 0, 0);
+        var at = hit.getLocation().subtract(e.getCamera().getPosition());
+        var buffers = mc.renderBuffers().bufferSource();
+        var pose = e.getPoseStack();
+        pose.pushPose();
+        pose.translate(at.x, at.y, at.z);
+        pose.mulPose(hit.getDirection().getRotation()); // ось Y смотрит от поверхности
+        var c = buffers.getBuffer(BoltRenderType.SHELL);
+        var m = pose.last().pose();
+        float outer = 0.7F, inner = 0.58F; // основание жерла 1.4 блока
+        float pulse = 0.75F + net.minecraft.util.Mth.sin((mc.player.tickCount + e.getPartialTick()) * 0.35F) * 0.2F;
+        flat(c, m, -outer, -outer, outer, -inner, 0.02F, pulse);
+        flat(c, m, -outer, inner, outer, outer, 0.02F, pulse);
+        flat(c, m, -outer, -inner, -inner, inner, 0.02F, pulse);
+        flat(c, m, inner, -inner, outer, inner, 0.02F, pulse);
+        flat(c, m, -inner, -inner, inner, inner, 0.015F, 0.18F);
+        flat(c, m, -0.22F, -0.22F, 0.22F, 0.22F, 0.025F, pulse);
+        pose.popPose();
+        buffers.endBatch(BoltRenderType.SHELL);
+    }
+
+    private static void flat(com.mojang.blaze3d.vertex.VertexConsumer c, org.joml.Matrix4f m,
+                             float x0, float z0, float x1, float z1, float y, float alpha) {
+        c.vertex(m, x0, y, z0).color(1F, 0.45F, 0.05F, alpha).endVertex();
+        c.vertex(m, x0, y, z1).color(1F, 0.45F, 0.05F, alpha).endVertex();
+        c.vertex(m, x1, y, z1).color(1F, 0.45F, 0.05F, alpha).endVertex();
+        c.vertex(m, x1, y, z0).color(1F, 0.45F, 0.05F, alpha).endVertex();
     }
 
     private static boolean simple(net.minecraft.world.entity.player.Player player) {
@@ -298,9 +313,10 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void fog(ViewportEvent.RenderFog e) {
-        if (insideDomain(Minecraft.getInstance()) < 0) return;
-        e.setNearPlaneDistance(4);
-        e.setFarPlaneDistance(36);
+        int theme = insideDomain(Minecraft.getInstance());
+        if (theme < 0) return;
+        e.setNearPlaneDistance(theme == 2 ? 16 : 4);
+        e.setFarPlaneDistance(theme == 2 ? 56 : 36);
         e.setCanceled(true);
     }
 
