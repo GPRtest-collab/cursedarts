@@ -101,11 +101,11 @@ public class DomainEntity extends VisualEntity {
     private void planShell(BlockPos base, float radius, Vec3 forward) {
         List<BlockPos> list = new ArrayList<>();
         int r = (int) Math.ceil(radius) + 1;
-        for (BlockPos p : BlockPos.betweenClosed(base.offset(-r, -1, -r), base.offset(r, r, r))) {
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-r, -2, -r), base.offset(r, r, r))) {
             double dx = p.getX() - base.getX(), dy = p.getY() - base.getY(), dz = p.getZ() - base.getZ();
             double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
             boolean shell = dy >= 0 && dist >= radius - 0.5 && dist < radius + 0.7;
-            boolean floor = dy == -1 && Math.sqrt(dx * dx + dz * dz) < radius + 0.7;
+            boolean floor = (dy == -1 || dy == -2) && Math.sqrt(dx * dx + dz * dz) < radius + 0.7;
             if (shell || floor) list.add(p.immutable());
         }
         list.sort(Comparator.comparingDouble(p -> (p.getX() - base.getX()) * forward.x + (p.getZ() - base.getZ()) * forward.z

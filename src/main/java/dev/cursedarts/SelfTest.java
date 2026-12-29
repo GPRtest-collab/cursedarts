@@ -67,6 +67,7 @@ final class SelfTest {
             check(level.getBlockState(base.offset(0, -1, 3)).is(ModContent.DOMAIN_BARRIER.get()), "no floor over a hole");
             check(level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no floor");
             if (domain != null) domain.collapse();
+            check(level.getBlockState(base.offset(5, -2, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no second floor layer");
         } else if (tick == 100) {
             check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log was not restored");
             check(level.getBlockState(base.offset(3, 1, 0)).is(Blocks.OAK_LEAVES), "leaves were not restored");
@@ -94,6 +95,8 @@ final class SelfTest {
             check(level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_ROCK.get())
                     || level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_STONE.get())
                     || level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_MAGMA.get()), "no volcano ceiling");
+            check(level.getBlockState(base.offset(13, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "floor edge is not the shell");
+            check(level.getBlockState(base.offset(5, -2, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no shell under volcano floor");
             if (domain != null) domain.collapse();
         } else if (tick == 180) {
             check(level.getBlockState(base.offset(0, 12, 0)).isAir(), "volcano ceiling stayed");

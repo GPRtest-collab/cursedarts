@@ -191,6 +191,7 @@ public final class ServerEvents {
         if (event.getEntity() instanceof ServerPlayer p) {
             BlockThrow.dropHeld(p);
             Awakening.reset(p);
+            SimpleDomain.reset(p);
         }
         if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != event.getEntity()) {
             CEData data = CEData.of(killer);
@@ -224,7 +225,7 @@ public final class ServerEvents {
         Progression.update(p);
         CEData.of(p).setInt("hold", 0);
         CEData.of(p).setLong("sliceAt", 0);
-        CEData.of(p).setFlag("simple", false);
+        SimpleDomain.reset(p);
         CEData.of(p).setFlag("rctHeld", false);
         for (String slot : dev.cursedarts.technique.BoogieWoogie.SLOTS) CEData.of(p).setInt(slot, 0);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);

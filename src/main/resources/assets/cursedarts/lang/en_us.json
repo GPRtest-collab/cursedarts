@@ -121,6 +121,8 @@
   "key.cursedarts.simple_domain": "Simple Domain",
   "item.cursedarts.disaster_flames_seal": "Disaster Flames Seal",
   "message.cursedarts.simple_on": "Simple Domain",
+  "message.cursedarts.simple_cancelled": "Simple Domain interrupted",
+  "message.cursedarts.simple_left": "You left the circle",
   "message.cursedarts.simple_off": "Simple Domain faded",
   "message.cursedarts.touch_on": "Technique strikes: §aon",
   "message.cursedarts.touch_off": "Technique strikes: §coff",

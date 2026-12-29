@@ -6,6 +6,7 @@ import dev.cursedarts.CursedArts;
 import dev.cursedarts.core.BodyPart;
 import dev.cursedarts.core.CEOptions;
 import dev.cursedarts.core.Limbs;
+import dev.cursedarts.core.SimpleDomain;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.world.entity.Entity;
@@ -32,7 +33,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = CursedArts.MODID, value = Dist.CLIENT)
 public final class ClientEvents {
     private static final int[] LAST = new int[BodyPart.values().length];
-    private static boolean guarding, techniqueHeld, healing;
+    private static boolean guarding, techniqueHeld, healing, simpleHeld;
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
@@ -69,7 +70,14 @@ public final class ClientEvents {
         simpleDomainRim(mc);
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
         while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
-        while (ClientSetup.SIMPLE.consumeClick()) Net.toServer(new Net.Action(Net.SIMPLE, sneaking));
+        while (ClientSetup.SIMPLE.consumeClick()) {
+            if (!simpleHeld) Net.toServer(new Net.Action(Net.SIMPLE, sneaking));
+            simpleHeld = true;
+        }
+        if (simpleHeld && !ClientSetup.SIMPLE.isDown()) {
+            simpleHeld = false;
+            Net.toServer(new Net.Action(Net.SIMPLE_RELEASE, sneaking));
+        }
         while (ClientSetup.LEAP.consumeClick()) Net.toServer(new Net.Action(Net.LEAP, sneaking));
         // нажатие и отпускание: некоторые приёмы удерживаются (повторы клавиатуры не считаем)
         while (ClientSetup.TECHNIQUE.consumeClick()) {
@@ -169,26 +177,37 @@ public final class ClientEvents {
         c.vertex(m, x1, y, z0).color(1F, 0.45F, 0.05F, alpha).endVertex();
     }
 
-    private static boolean simple(net.minecraft.world.entity.player.Player player) {
+    /** Круг простой территории игрока: готовый или ещё раскрывающийся. */
+    private static Net.Visual circle(net.minecraft.world.entity.player.Player player) {
         Net.Visual v = ClientHandler.VISUALS.get(player.getId());
-        return v != null && (v.flags() & 1) != 0 && !player.isInvisible();
+        return v != null && (v.flags() & 5) != 0 && !player.isInvisible() ? v : null;
+    }
+
+    private static float circleRadius(net.minecraft.world.entity.player.Player player, Net.Visual v, float partial) {
+        if ((v.flags() & 1) != 0) return SimpleDomain.RADIUS;
+        Long start = ClientHandler.CASTS.get(player.getId());
+        if (start == null) return 0;
+        float t = Math.max(0, Math.min(1, (player.level().getGameTime() - start + partial) / SimpleDomain.CAST_TICKS));
+        return SimpleDomain.RADIUS * t * (2 - t); // быстро пошёл и мягко остановился
     }
 
     private static void simpleDomainRim(Minecraft mc) {
         if (mc.level == null || mc.isPaused()) return;
         var random = mc.level.random;
         for (var player : mc.level.players()) {
-            if (!simple(player)) continue;
-            int color = ClientHandler.VISUALS.get(player.getId()).color();
+            Net.Visual v = circle(player);
+            if (v == null) continue;
+            float radius = circleRadius(player, v, 0);
             for (int i = 0; i < 3; i++) {
                 double angle = random.nextDouble() * Math.PI * 2;
-                mc.level.addParticle(new CEOptions(ModContent.CE_FLAME.get(), color),
-                        player.getX() + Math.cos(angle) * 2.5, player.getY() + 0.05, player.getZ() + Math.sin(angle) * 2.5, 0, 0.015, 0);
+                mc.level.addParticle(new CEOptions(ModContent.CE_FLAME.get(), v.color()),
+                        v.circleX() + Math.cos(angle) * radius, v.circleY() + 0.05, v.circleZ() + Math.sin(angle) * radius,
+                        0, 0.015, 0);
             }
         }
     }
 
-    /** Слабый круг простой территории с обводкой цвета CE. */
+    /** Слабый круг простой территории с обводкой цвета CE. Стоит там, где его раскрыли. */
     @SubscribeEvent
     public static void simpleDomainCircle(net.minecraftforge.client.event.RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
@@ -197,13 +216,15 @@ public final class ClientEvents {
         var buffers = mc.renderBuffers().bufferSource();
         boolean drawn = false;
         for (var player : mc.level.players()) {
-            if (!simple(player)) continue;
-            int color = ClientHandler.VISUALS.get(player.getId()).color();
+            Net.Visual v = circle(player);
+            if (v == null) continue;
+            int color = v.color();
             float r = (color >> 16 & 255) / 255F, g = (color >> 8 & 255) / 255F, b = (color & 255) / 255F;
-            var at = player.getPosition(e.getPartialTick()).subtract(camera);
+            float radius = circleRadius(player, v, e.getPartialTick());
+            float inner = Math.max(0, radius - 0.15F);
             var pose = e.getPoseStack();
             pose.pushPose();
-            pose.translate(at.x, at.y + 0.03, at.z);
+            pose.translate(v.circleX() - camera.x, v.circleY() + 0.03 - camera.y, v.circleZ() - camera.z);
             var c = buffers.getBuffer(BoltRenderType.SHELL);
             var m = pose.last().pose();
             for (int i = 0; i < 48; i++) {
@@ -211,14 +232,14 @@ public final class ClientEvents {
                 float x0 = (float) Math.cos(a0), z0 = (float) Math.sin(a0), x1 = (float) Math.cos(a1), z1 = (float) Math.sin(a1);
                 // заливка
                 c.vertex(m, 0, 0, 0).color(r, g, b, 0.05F).endVertex();
-                c.vertex(m, x0 * 2.35F, 0, z0 * 2.35F).color(r, g, b, 0.14F).endVertex();
-                c.vertex(m, x1 * 2.35F, 0, z1 * 2.35F).color(r, g, b, 0.14F).endVertex();
+                c.vertex(m, x0 * inner, 0, z0 * inner).color(r, g, b, 0.14F).endVertex();
+                c.vertex(m, x1 * inner, 0, z1 * inner).color(r, g, b, 0.14F).endVertex();
                 c.vertex(m, 0, 0, 0).color(r, g, b, 0.05F).endVertex();
                 // обводка
-                c.vertex(m, x0 * 2.35F, 0.005F, z0 * 2.35F).color(r, g, b, 0.75F).endVertex();
-                c.vertex(m, x0 * 2.5F, 0.005F, z0 * 2.5F).color(r, g, b, 0.75F).endVertex();
-                c.vertex(m, x1 * 2.5F, 0.005F, z1 * 2.5F).color(r, g, b, 0.75F).endVertex();
-                c.vertex(m, x1 * 2.35F, 0.005F, z1 * 2.35F).color(r, g, b, 0.75F).endVertex();
+                c.vertex(m, x0 * inner, 0.005F, z0 * inner).color(r, g, b, 0.75F).endVertex();
+                c.vertex(m, x0 * radius, 0.005F, z0 * radius).color(r, g, b, 0.75F).endVertex();
+                c.vertex(m, x1 * radius, 0.005F, z1 * radius).color(r, g, b, 0.75F).endVertex();
+                c.vertex(m, x1 * inner, 0.005F, z1 * inner).color(r, g, b, 0.75F).endVertex();
             }
             pose.popPose();
             drawn = true;
@@ -326,6 +347,8 @@ public final class ClientEvents {
         guarding = false;
         techniqueHeld = false;
         healing = false;
+        simpleHeld = false;
+        ClientHandler.CASTS.clear();
         ClientHandler.POSES.clear();
         ClientHandler.HELD.clear();
         ClientHandler.VISUALS.clear();

@@ -121,6 +121,8 @@
   "key.cursedarts.simple_domain": "Простая территория",
   "item.cursedarts.disaster_flames_seal": "Печать Disaster Flames",
   "message.cursedarts.simple_on": "Simple Domain",
+  "message.cursedarts.simple_cancelled": "Раскрытие сорвано",
+  "message.cursedarts.simple_left": "Ты вышел из круга",
   "message.cursedarts.simple_off": "Простая территория рассеялась",
   "message.cursedarts.touch_on": "Удары техникой: §aвключены",
   "message.cursedarts.touch_off": "Удары техникой: §cвыключены",

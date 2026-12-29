@@ -25,6 +25,7 @@ public final class ClientHandler {
     static Net.Sync data = new Net.Sync(0, 1, 0, 0, 0, "", 0, false, 0x2FA8FF, 0, -1, -1);
     static final Map<Integer, Net.Visual> VISUALS = new HashMap<>();
     static Net.Settings pendingSettings;
+    static final Map<Integer, Long> CASTS = new HashMap<>();
     static final Map<Integer, Integer> POSES = new HashMap<>();
     static final Map<Integer, BlockState> HELD = new HashMap<>();
     static float shakeStrength;
@@ -34,6 +35,9 @@ public final class ClientHandler {
 
     public static void visual(Net.Visual m) {
         VISUALS.put(m.entity(), m);
+        var level = Minecraft.getInstance().level;
+        if ((m.flags() & 4) == 0) CASTS.remove(m.entity()); // начало раскрытия запоминаем по своим часам
+        else if (level != null) CASTS.putIfAbsent(m.entity(), level.getGameTime() - m.cast());
         pose(m);
         if (m.heldBlock() == 0) HELD.remove(m.entity());
         else HELD.put(m.entity(), Block.stateById(m.heldBlock()));

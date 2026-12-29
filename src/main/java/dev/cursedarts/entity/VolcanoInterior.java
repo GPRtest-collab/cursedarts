@@ -19,7 +19,7 @@ final class VolcanoInterior {
             int dx = p.getX() - base.getX(), dy = p.getY() - base.getY(), dz = p.getZ() - base.getZ();
             double flat = Math.sqrt(dx * dx + dz * dz), dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (dy == -1) {
-                if (flat < radius + 0.7) plan.put(p.immutable(), rock(dx, 0, dz, true));
+                if (flat < radius - 1.5) plan.put(p.immutable(), rock(dx, 0, dz, true));
             } else if (dist < radius - 0.5) {
                 boolean wall = dist >= radius - 1.5;
                 boolean bump = !wall && dist >= radius - 2.5 && cell(dx, dy, dz, 7) < 0.22F;
