@@ -66,8 +66,8 @@ final class SelfTest {
             check(level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(8)).isEmpty(), "chest spilled its items");
             check(level.getBlockState(base.offset(0, -1, 3)).is(ModContent.DOMAIN_BARRIER.get()), "no floor over a hole");
             check(level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no floor");
-            if (domain != null) domain.collapse();
             check(level.getBlockState(base.offset(5, -2, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no second floor layer");
+            if (domain != null) domain.collapse();
         } else if (tick == 100) {
             check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log was not restored");
             check(level.getBlockState(base.offset(3, 1, 0)).is(Blocks.OAK_LEAVES), "leaves were not restored");
