@@ -31,6 +31,9 @@ public final class CEData {
         CEData a = of(from), b = of(to);
         b.setTechnique(a.technique());
         b.setFlag("rct", a.flag("rct"));
+        b.setFlag("domainUnlocked", a.flag("domainUnlocked"));
+        b.setInt("flashes", a.getInt("flashes"));
+        b.setInt("bestLevel", a.getInt("bestLevel"));
         b.setCurse(a.curse());
         b.setColor(a.color());
         b.setPoints(a.points());

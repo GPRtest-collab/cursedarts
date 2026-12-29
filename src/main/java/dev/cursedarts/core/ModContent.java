@@ -32,7 +32,7 @@ public final class ModContent {
 
     public static final RegistryObject<Block> DOMAIN_BARRIER_WHITE = BLOCKS.register("domain_barrier_white",
             () -> new DomainBarrierBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
-                    .sound(SoundType.GLASS).lightLevel(s -> 15).isValidSpawn((s, l, p, t) -> false)
+                    .sound(SoundType.GLASS).lightLevel(s -> 15).emissiveRendering((s, l, p) -> true).isValidSpawn((s, l, p, t) -> false)
                     .pushReaction(PushReaction.BLOCK)));
     public static final RegistryObject<EntityType<SeveredLimbEntity>> SEVERED_LIMB =
             entity("severed_limb", SeveredLimbEntity::new, 0.3F, 2, false);
@@ -49,12 +49,17 @@ public final class ModContent {
             entity("pachinko_ball", PachinkoBallEntity::new, 0.2F, 2, false);
     public static final RegistryObject<EntityType<DoorsEntity>> DOORS = entity("doors", DoorsEntity::new, 0.1F, 1, false);
 
+    public static final RegistryObject<EntityType<BloodOrbEntity>> BLOOD_ORB = entity("blood_orb", BloodOrbEntity::new, 0.3F, 1, false);
+    public static final RegistryObject<EntityType<BloodBeamEntity>> BLOOD_BEAM = entity("blood_beam", BloodBeamEntity::new, 0.1F, 1, false);
+    public static final RegistryObject<EntityType<BloodDiscEntity>> BLOOD_DISC = entity("blood_disc", BloodDiscEntity::new, 0.6F, 1, false);
+
     public static final RegistryObject<ParticleType<CEOptions>> CE_FLAME = particle("ce_flame");
     public static final RegistryObject<ParticleType<CEOptions>> CE_SPARK = particle("ce_spark");
 
     public static final RegistryObject<Item> BOOGIE_WOOGIE_SEAL = seal("boogie_woogie");
     public static final RegistryObject<Item> SHRINE_SEAL = seal("shrine");
     public static final RegistryObject<Item> IDLE_DEATH_GAMBLE_SEAL = seal("idle_death_gamble");
+    public static final RegistryObject<Item> BLOOD_MANIPULATION_SEAL = seal("blood_manipulation");
 
     private static <T extends Entity> RegistryObject<EntityType<T>> entity(String name, EntityType.EntityFactory<T> factory,
                                                                           float size, int interval, boolean save) {
@@ -90,6 +95,7 @@ public final class ModContent {
                 e.accept(BOOGIE_WOOGIE_SEAL);
                 e.accept(SHRINE_SEAL);
                 e.accept(IDLE_DEATH_GAMBLE_SEAL);
+                e.accept(BLOOD_MANIPULATION_SEAL);
             }
         });
     }

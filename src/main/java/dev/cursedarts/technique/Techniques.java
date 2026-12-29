@@ -12,6 +12,7 @@ public final class Techniques {
         register(new BoogieWoogie());
         register(new Shrine());
         register(new IdleDeathGamble());
+        register(new BloodManipulation());
     }
 
     public static void register(Technique t) { ALL.put(t.id(), t); }

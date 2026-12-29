@@ -83,7 +83,9 @@ public final class ServerEvents {
         Impact.tick(player);
         Guard.tick(player);
         Limbs.tick(player);
-        if (now % 5 == 0) dev.cursedarts.technique.BoogieWoogie.glow(player);
+        Awakening.tick(player);
+        dev.cursedarts.technique.BloodManipulation.tick(player);
+        if (now % 5 == 0) dev.cursedarts.technique.BoogieWoogie.prune(player);
         if (now % 2 == 0) {
             Net.sync(player);
             Net.syncVisual(player);
@@ -178,7 +180,10 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide) return;
-        if (event.getEntity() instanceof ServerPlayer p) BlockThrow.dropHeld(p);
+        if (event.getEntity() instanceof ServerPlayer p) {
+            BlockThrow.dropHeld(p);
+            Awakening.reset(p);
+        }
         if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != event.getEntity()) {
             CEData data = CEData.of(killer);
             data.setPoints(data.points() + Math.min(100, event.getEntity().getMaxHealth()));
@@ -210,6 +215,7 @@ public final class ServerEvents {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Progression.update(p);
         CEData.of(p).setInt("hold", 0);
+        CEData.of(p).setLong("sliceAt", 0);
         CEData.of(p).setFlag("rctHeld", false);
         for (String slot : dev.cursedarts.technique.BoogieWoogie.SLOTS) CEData.of(p).setInt(slot, 0);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);
@@ -238,6 +244,14 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("cursedarts")
+                .then(Commands.literal("awaken").requires(s -> s.hasPermission(2)).executes(c -> {
+                    Awakening.awaken(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("unlockdomain").requires(s -> s.hasPermission(2)).executes(c -> {
+                    Awakening.unlockDomain(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("rct").requires(s -> s.hasPermission(2)).executes(c -> {
                     Limbs.learn(c.getSource().getPlayerOrException());
                     return 1;

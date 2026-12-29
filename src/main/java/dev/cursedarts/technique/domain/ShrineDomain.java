@@ -40,6 +40,7 @@ public class ShrineDomain extends Domain {
             SlashEntity.visual(level, c, c.subtract(owner.getEyePosition()).normalize(), 1.5F, level.random.nextInt(180), 6);
             target.hurt(owner.damageSources().indirectMagic(domain, owner), owner instanceof net.minecraft.world.entity.player.Player ? 4 : 1.5F);
             Effects.sound(target, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.5F);
+            if (target instanceof net.minecraft.server.level.ServerPlayer p) dev.cursedarts.core.Awakening.domainHit(p);
         }
     }
 }

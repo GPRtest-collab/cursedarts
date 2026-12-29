@@ -69,6 +69,9 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModContent.PACHINKO_BALL.get(), GambleRenderers.Ball::new);
         e.registerEntityRenderer(ModContent.DOORS.get(), GambleRenderers.Doors::new);
         e.registerEntityRenderer(ModContent.SEVERED_LIMB.get(), SeveredLimbRenderer::new);
+        e.registerEntityRenderer(ModContent.BLOOD_ORB.get(), BloodRenderers.Orb::new);
+        e.registerEntityRenderer(ModContent.BLOOD_BEAM.get(), BloodRenderers.Beam::new);
+        e.registerEntityRenderer(ModContent.BLOOD_DISC.get(), BloodRenderers.Disc::new);
     }
 
     @SubscribeEvent

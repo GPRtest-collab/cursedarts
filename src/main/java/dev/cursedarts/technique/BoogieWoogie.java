@@ -8,8 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -135,30 +133,26 @@ public class BoogieWoogie implements Technique {
     private static void select(ServerPlayer player) {
         List<LivingEntity> list = selected(player);
         if (!(aim(player, -1) instanceof LivingEntity target)) { // смотрим мимо: снять выделение
-            list.forEach(e -> e.removeEffect(MobEffects.GLOWING));
             store(player, List.of());
             message(player, "select_cleared");
             return;
         }
-        if (list.remove(target)) {
-            target.removeEffect(MobEffects.GLOWING);
-        } else {
-            if (list.size() == SLOTS.length) list.remove(0).removeEffect(MobEffects.GLOWING);
+        if (!list.remove(target)) {
+            if (list.size() == SLOTS.length) list.remove(0);
             list.add(target);
             Effects.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.4F);
         }
         store(player, list);
         player.displayClientMessage(Component.translatable("message.cursedarts.selected", list.size()), true);
-        glow(player);
     }
 
-    /** Держит обводку на выделенных, пока они в радиусе. Вызывается из тика игрока. */
-    public static void glow(ServerPlayer player) {
+    /** Снимает выделение с тех, кто вышел из радиуса. Обводку рисует только клиент владельца. */
+    public static void prune(ServerPlayer player) {
         if (!"boogie_woogie".equals(CEData.of(player).technique())) {
             for (String key : SLOTS) CEData.of(player).setInt(key, 0);
             return;
         }
-        for (LivingEntity e : selected(player)) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 15, 0, false, false, false));
+        selected(player);
     }
 
     @Override

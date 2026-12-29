@@ -4,6 +4,7 @@ import dev.cursedarts.core.*;
 import dev.cursedarts.entity.InfusedBlockEntity;
 import dev.cursedarts.technique.domain.Domains;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -25,20 +26,33 @@ public final class MobAbilities {
         double shrine = allowed ? CEConfig.MOB_SHRINE_CHANCE.get() : 0;
         double boogie = allowed ? CEConfig.MOB_BOOGIE_CHANCE.get() : 0;
         double gamble = allowed ? CEConfig.MOB_GAMBLE_CHANCE.get() : 0;
+        double blood = allowed ? CEConfig.MOB_BLOOD_CHANCE.get() : 0;
         if (r < shrine) data.setTechnique("shrine");
         else if (r < shrine + gamble) data.setTechnique("idle_death_gamble");
         else if (r < shrine + gamble + boogie) data.setTechnique("boogie_woogie");
-        else if (r >= shrine + gamble + boogie + CEConfig.MOB_CURSE_CHANCE.get()) return;
+        else if (r < shrine + gamble + boogie + blood) data.setTechnique("blood_manipulation");
+        else if (r >= shrine + gamble + boogie + blood + CEConfig.MOB_CURSE_CHANCE.get()) return;
         data.setFlag("reinforced", true);
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
             health.addPermanentModifier(new AttributeModifier("cursedarts curse", 8, AttributeModifier.Operation.ADDITION));
             mob.setHealth(mob.getMaxHealth());
         }
-        if (!mob.hasCustomName()) {
+    }
+
+    /** Подпись над проклятием показывается только если включено в настройках мира. */
+    private static void name(Mob mob, CEData data) {
+        if (mob.getServer() == null) return;
+        boolean show = WorldSettings.get(mob.getServer()).curseNames;
+        Component current = mob.getCustomName();
+        boolean ours = current != null && current.getContents() instanceof TranslatableContents text
+                && text.getKey().startsWith("entity.cursedarts.curse");
+        if (show && current == null) {
             mob.setCustomName(data.technique().isEmpty() ? Component.translatable("entity.cursedarts.curse")
                     : Component.translatable("entity.cursedarts.curse_with",
                     Component.translatable("technique.cursedarts." + data.technique())));
+        } else if (!show && ours) {
+            mob.setCustomName(null);
         }
     }
 
@@ -50,6 +64,7 @@ public final class MobAbilities {
         if (!reinforced) return;
         ServerLevel level = (ServerLevel) mob.level();
         long now = level.getGameTime();
+        if (now % 20 == 0) name(mob, data);
         Jackpot.tick(mob, false);
 
         // территория: в ответ на чужую или когда прижало

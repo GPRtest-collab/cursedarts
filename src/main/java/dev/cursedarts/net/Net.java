@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "6", "6"::equals, "6"::equals);
+            CursedArts.id("main"), () -> "7", "7"::equals, "7"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
@@ -35,7 +35,8 @@ public final class Net {
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
     /** open=true: сервер просит открыть меню; от клиента: сохранить. */
-    public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle) {}
+    public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle,
+                           boolean realisticUnlock, boolean curseNames) {}
 
     public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10;
 
@@ -69,8 +70,9 @@ public final class Net {
                 b -> new Shake(b.readFloat(), b.readVarInt()),
                 (m, c) -> client(c, () -> ClientHandler.shake(m)), toClient);
         CHANNEL.registerMessage(6, Settings.class,
-                (m, b) -> { b.writeBoolean(m.mobTechniques()); b.writeBoolean(m.groundDamage()); b.writeBoolean(m.realisticDeath()); b.writeBoolean(m.animeStyle()); },
-                b -> new Settings(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean()), Net::onSettings);
+                (m, b) -> { b.writeBoolean(m.mobTechniques()); b.writeBoolean(m.groundDamage()); b.writeBoolean(m.realisticDeath()); b.writeBoolean(m.animeStyle());
+                    b.writeBoolean(m.realisticUnlock()); b.writeBoolean(m.curseNames()); },
+                b -> new Settings(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean()), Net::onSettings);
     }
 
     private static void client(Supplier<NetworkEvent.Context> ctx, Runnable task) {
@@ -92,6 +94,8 @@ public final class Net {
             s.groundDamage = m.groundDamage();
             s.realisticDeath = m.realisticDeath();
             s.animeStyle = m.animeStyle();
+            s.realisticUnlock = m.realisticUnlock();
+            s.curseNames = m.curseNames();
             s.setDirty();
             p.server.getPlayerList().getPlayers().forEach(Progression::update);
             p.sendSystemMessage(Component.translatable("message.cursedarts.settings_saved"));
@@ -164,7 +168,8 @@ public final class Net {
 
     public static void openSettings(ServerPlayer p) {
         WorldSettings s = WorldSettings.get(p.server);
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Settings(s.mobTechniques, s.groundDamage, s.realisticDeath, s.animeStyle));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Settings(s.mobTechniques, s.groundDamage, s.realisticDeath, s.animeStyle,
+                s.realisticUnlock, s.curseNames));
     }
 
     public static void sync(ServerPlayer p) {

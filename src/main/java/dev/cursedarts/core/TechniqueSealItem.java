@@ -21,7 +21,9 @@ public class TechniqueSealItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer sp && Techniques.get(technique) != null) {
+        if (player instanceof ServerPlayer sp && Awakening.enabled(sp) && !sp.getAbilities().instabuild) {
+            sp.displayClientMessage(Component.translatable("message.cursedarts.seal_disabled"), true);
+        } else if (player instanceof ServerPlayer sp && Techniques.get(technique) != null) {
             CEData.of(sp).setTechnique(technique);
             sp.displayClientMessage(Component.translatable("message.cursedarts.learned",
                     Component.translatable("technique.cursedarts." + technique)), true);

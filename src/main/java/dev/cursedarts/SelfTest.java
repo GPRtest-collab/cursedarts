@@ -76,6 +76,8 @@ final class SelfTest {
                     && chest.getItem(5).is(Items.DIAMOND) && chest.getItem(5).getCount() == 7, "chest content was not restored");
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty");
             check(event.getServer().getAdvancements().getAdvancement(CursedArts.id("rct")) != null, "rct advancement missing");
+            check(event.getServer().getAdvancements().getAdvancement(CursedArts.id("awaken")) != null, "awaken advancement missing");
+            check(Techniques.get("blood_manipulation") != null, "blood manipulation missing");
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;

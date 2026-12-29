@@ -97,7 +97,9 @@ public final class Limbs {
     /** Штрафы: хромота без ног, слабый удар без ведущей руки. */
     public static void update(ServerPlayer p) {
         int legs = legsLost(p);
-        modifier(p.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_ID, legs == 0 ? 0 : legs == 1 ? -0.4 : -0.7);
+        modifier(p.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_ID, legs == 1 ? -0.4 : 0); // без обеих ног замедляет само ползание
+        if (legs == 2) p.setForcedPose(net.minecraft.world.entity.Pose.SWIMMING);
+        else if (p.getForcedPose() == net.minecraft.world.entity.Pose.SWIMMING) p.setForcedPose(null);
         modifier(p.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_ID, lost(p, mainArm(p)) ? -0.4 : 0);
     }
 
@@ -139,7 +141,7 @@ public final class Limbs {
         // выжил на волоске: тело само понимает, как обращать энергию
         if (p.hurtTime > 0 && p.isAlive() && p.getHealth() <= 2 && !p.isCreative()) learn(p);
 
-        if (now % 20 == 0) update(p);
+        if (now % 20 == 0 || legsLost(p) == 2 && p.getForcedPose() == null) update(p);
         if (now < data.getLong("bleedUntil") && now % 4 == 0) {
             for (int i = 0; i < 4; i++) if (lost(p, i)) Effects.burst(p.serverLevel(), BLOOD, stump(p, i), 4, 0.06, 0.02);
         }

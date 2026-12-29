@@ -64,6 +64,7 @@ public final class Domains {
         if (open && !domain.canBeOpen()) open = false;
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
+        if (!dev.cursedarts.core.Awakening.domainAllowed(player)) { message(player, "domain_locked"); return; }
         if (Jackpot.active(player)) { message(player, "domain_cooldown"); return; }
         if (now < data.getLong("domainCooldown")) { message(player, "domain_cooldown"); return; }
         if (data.charge(BodyPart.RIGHT_ARM) < 15 || data.charge(BodyPart.LEFT_ARM) < 15) { message(player, "need_both_arms"); return; }

@@ -67,6 +67,7 @@ public final class Combat {
             Effects.sound(target, SoundEvents.GENERIC_EXPLODE, 0.8F, 1.4F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3));
             if (attacker instanceof ServerPlayer sp) {
+                Awakening.blackFlash(sp);
                 sp.displayClientMessage(Component.translatable("message.cursedarts.spark"), true);
             }
         } else {

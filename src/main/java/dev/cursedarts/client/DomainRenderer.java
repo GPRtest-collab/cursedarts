@@ -103,18 +103,28 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-domain.facing()));
         if (age < 48) { // интро
-            float width = 4.2F + Math.max(0, age - 36) * 0.8F; // в конце ряды разлетаются в стороны
+            float width = 4.2F;
+            float fade = 1 - Mth.clamp((age - 36) / 12F, 0, 1); // в конце ряды плавно уходят в пол
+            float limit = domain.radius() - 1.5F;
             for (int side = -1; side <= 1; side += 2) {
                 for (int i = 0; i < 12; i++) {
                     float z = Math.floorMod((int) ((i * 2.4F - age * 1.5F) * 100), 2880) / 100F - 14.4F;
-                    pylon(pose, buffer, side * width, z, i);
+                    // у края купола стойка сжимается и пропадает, не пробивая барьер
+                    float far = Mth.sqrt(width * width + (Math.abs(z) + 1) * (Math.abs(z) + 1));
+                    float size = fade * Mth.clamp((limit - far) / 3F, 0, 1);
+                    if (size <= 0.02F) continue;
+                    pose.pushPose();
+                    pose.translate(side * width, 0, z);
+                    pose.scale(size, size, size);
+                    pylon(pose, buffer, 0, 0, i);
+                    pose.popPose();
                 }
             }
             VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
             Matrix4f m = pose.last().pose();
             for (int i = 0; i < 28; i++) { // линии скорости
                 float x = Mth.sin(i * 12.9F) * 7, y = 0.1F + (i % 7) * 0.7F;
-                float z = Math.floorMod((int) ((i * 3.7F - age * 2.6F) * 100), 2400) / 100F - 12F;
+                float z = Math.floorMod((int) ((i * 3.7F - age * 2.6F) * 100), 1400) / 100F - 9F;
                 quad(c, m, x, z, x + 0.05F, z + 3.5F, y, 0.45F, 0.47F, 0.52F, 0.55F);
             }
         } else {

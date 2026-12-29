@@ -5,6 +5,13 @@ import com.mojang.math.Axis;
 import dev.cursedarts.CursedArts;
 import dev.cursedarts.core.BodyPart;
 import dev.cursedarts.core.CEOptions;
+import dev.cursedarts.core.Limbs;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
+import java.util.HashSet;
+import java.util.Set;
 import dev.cursedarts.core.ModContent;
 import dev.cursedarts.entity.DomainEntity;
 import dev.cursedarts.net.Net;
@@ -57,6 +64,8 @@ public final class ClientEvents {
         }
         trampoline(mc);
         ambientParticles(mc);
+        ownOutline(mc);
+        crawl(mc);
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
         while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
         while (ClientSetup.LEAP.consumeClick()) Net.toServer(new Net.Action(Net.LEAP, sneaking));
@@ -70,6 +79,56 @@ public final class ClientEvents {
             Net.toServer(new Net.Action(Net.TECH_RELEASE, sneaking));
         }
         while (ClientSetup.GRAB.consumeClick()) Net.toServer(new Net.Action(Net.GRAB_THROW, sneaking));
+    }
+
+    /** Общие флаги сущности всегда идут первым синхронизируемым полем; бит 6 - свечение. */
+    private static final EntityDataAccessor<Byte> SHARED_FLAGS = new EntityDataAccessor<>(0, EntityDataSerializers.BYTE);
+    private static final Set<Integer> OUTLINED = new HashSet<>();
+    private static final Set<Integer> CRAWLING = new HashSet<>();
+
+    /** Обводка выделенных целей включается только у нас: сервер и другие игроки о ней не знают. */
+    private static void ownOutline(Minecraft mc) {
+        if (mc.level == null) return;
+        int a = ClientHandler.data.sel1(), b = ClientHandler.data.sel2();
+        for (var it = OUTLINED.iterator(); it.hasNext(); ) {
+            int id = it.next();
+            if (id == a || id == b) continue;
+            Entity e = mc.level.getEntity(id);
+            if (e != null) glowBit(e, false);
+            it.remove();
+        }
+        for (int id : new int[]{a, b}) {
+            Entity e = id < 0 ? null : mc.level.getEntity(id);
+            if (e == null || e.isCurrentlyGlowing()) continue;
+            glowBit(e, true);
+            OUTLINED.add(id);
+        }
+    }
+
+    private static void glowBit(Entity e, boolean on) {
+        byte flags = e.getEntityData().get(SHARED_FLAGS);
+        e.getEntityData().set(SHARED_FLAGS, (byte) (on ? flags | 64 : flags & ~64));
+    }
+
+    /** Без обеих ног тело лежит: позу нужно выставить и на клиенте. */
+    private static void crawl(Minecraft mc) {
+        if (mc.level == null) return;
+        for (var player : mc.level.players()) {
+            int mask = LimbClient.mask(player.getId());
+            boolean legless = (mask & 1 << Limbs.RIGHT_LEG) != 0 && (mask & 1 << Limbs.LEFT_LEG) != 0;
+            if (legless) {
+                player.setForcedPose(Pose.SWIMMING);
+                CRAWLING.add(player.getId());
+            } else if (CRAWLING.remove(player.getId())) {
+                player.setForcedPose(null);
+            }
+        }
+    }
+
+    /** Сервер может перезаписать флаги между тиками, поэтому повторяем перед кадром. */
+    @SubscribeEvent
+    public static void frame(TickEvent.RenderTickEvent e) {
+        if (e.phase == TickEvent.Phase.START) ownOutline(Minecraft.getInstance());
     }
 
     private static int bounceWait;
@@ -151,9 +210,10 @@ public final class ClientEvents {
     public static void fogColor(ViewportEvent.ComputeFogColor e) {
         int theme = insideDomain(Minecraft.getInstance());
         if (theme < 0) return;
-        e.setRed(theme == 1 ? 0.92F : 0.22F);
-        e.setGreen(theme == 1 ? 0.93F : 0.01F);
-        e.setBlue(theme == 1 ? 0.95F : 0.02F);
+        float shade = theme == 1 ? 1 : 0; // сфера изнутри чисто белая или чисто чёрная
+        e.setRed(shade);
+        e.setGreen(shade);
+        e.setBlue(shade);
     }
 
     @SubscribeEvent
@@ -176,6 +236,8 @@ public final class ClientEvents {
         ClientHandler.pendingSettings = null;
         Aura.clear();
         ClientHandler.shakeTicks = 0;
+        OUTLINED.clear();
+        CRAWLING.clear();
     }
 
     /** Пока натянута стрела или разведены двери: только шагом, без бега и прыжков. */

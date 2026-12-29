@@ -30,6 +30,7 @@ public final class LimbEvents {
     private static float chance(DamageSource source) {
         Entity direct = source.getDirectEntity();
         if (direct instanceof SlashEntity) return 0.2F;
+        if (direct instanceof dev.cursedarts.entity.BloodDiscEntity) return 0.25F;
         if (direct instanceof DomainEntity domain) return domain.theme() == 0 ? 0.03F : 0;
         if (direct instanceof ThrownTrident) return 0.18F;
         if (!(direct instanceof LivingEntity attacker)) return 0;
