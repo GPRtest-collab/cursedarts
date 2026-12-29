@@ -36,11 +36,12 @@ public class ShrineDomain extends Domain {
                     2 + level.random.nextFloat() * 3, level.random.nextInt(180), 5);
         }
         for (LivingEntity target : targets) {
+            if (target instanceof net.minecraft.server.level.ServerPlayer p) dev.cursedarts.core.Awakening.domainHit(p);
+            if (dev.cursedarts.core.SimpleDomain.block(target)) continue;
             Vec3 c = target.getBoundingBox().getCenter();
             SlashEntity.visual(level, c, c.subtract(owner.getEyePosition()).normalize(), 1.5F, level.random.nextInt(180), 6);
             target.hurt(owner.damageSources().indirectMagic(domain, owner), owner instanceof net.minecraft.world.entity.player.Player ? 4 : 1.5F);
             Effects.sound(target, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.5F);
-            if (target instanceof net.minecraft.server.level.ServerPlayer p) dev.cursedarts.core.Awakening.domainHit(p);
         }
     }
 }

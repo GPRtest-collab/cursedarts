@@ -24,6 +24,8 @@ final class Hud {
                 name.append(": ").append(Component.translatable("ability.cursedarts."
                         + technique.abilities().get(d.ability() % technique.abilities().size())));
             }
+            var self = ClientHandler.VISUALS.get(mc.player.getId());
+            if (self != null && (self.flags() & 2) != 0) name.append(" §c[ON]");
             g.drawString(font, name, x, y - 22, 0xFFD166);
         }
         if (d.jackpot() > 0) {

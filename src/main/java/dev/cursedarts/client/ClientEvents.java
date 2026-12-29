@@ -66,8 +66,11 @@ public final class ClientEvents {
         ambientParticles(mc);
         ownOutline(mc);
         crawl(mc);
+        volcanoPreview(mc);
+        simpleDomainRim(mc);
         while (ClientSetup.CYCLE.consumeClick()) Net.toServer(new Net.Action(Net.CYCLE, sneaking));
         while (ClientSetup.DOMAIN.consumeClick()) Net.toServer(new Net.Action(Net.DOMAIN, sneaking));
+        while (ClientSetup.SIMPLE.consumeClick()) Net.toServer(new Net.Action(Net.SIMPLE, sneaking));
         while (ClientSetup.LEAP.consumeClick()) Net.toServer(new Net.Action(Net.LEAP, sneaking));
         // нажатие и отпускание: некоторые приёмы удерживаются (повторы клавиатуры не считаем)
         while (ClientSetup.TECHNIQUE.consumeClick()) {
@@ -129,6 +132,83 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void frame(TickEvent.RenderTickEvent e) {
         if (e.phase == TickEvent.Phase.START) ownOutline(Minecraft.getInstance());
+    }
+
+    /** Место будущего жерла видит только тот, кто его ставит: частицы создаются лишь у нас. */
+    private static void volcanoPreview(Minecraft mc) {
+        if (mc.level == null || mc.isPaused() || ClientHandler.POSES.getOrDefault(mc.player.getId(), 0) != 5) return;
+        if (!(mc.player.pick(24, 1, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+                || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return;
+        var face = hit.getDirection();
+        var normal = net.minecraft.world.phys.Vec3.atLowerCornerOf(face.getNormal());
+        var a = face.getAxis() == net.minecraft.core.Direction.Axis.Y ? new net.minecraft.world.phys.Vec3(1, 0, 0)
+                : new net.minecraft.world.phys.Vec3(0, 1, 0);
+        var b = normal.cross(a);
+        var center = hit.getLocation().add(normal.scale(0.1));
+        for (int i = 0; i < 6; i++) {
+            double angle = mc.player.tickCount * 0.25 + i * Math.PI / 3;
+            var at = center.add(a.scale(Math.cos(angle) * 0.75)).add(b.scale(Math.sin(angle) * 0.75));
+            mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 0, 0, 0);
+        }
+        var tip = center.add(normal.scale(0.7));
+        mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, tip.x, tip.y, tip.z, 0, 0, 0);
+    }
+
+    private static boolean simple(net.minecraft.world.entity.player.Player player) {
+        Net.Visual v = ClientHandler.VISUALS.get(player.getId());
+        return v != null && (v.flags() & 1) != 0 && !player.isInvisible();
+    }
+
+    private static void simpleDomainRim(Minecraft mc) {
+        if (mc.level == null || mc.isPaused()) return;
+        var random = mc.level.random;
+        for (var player : mc.level.players()) {
+            if (!simple(player)) continue;
+            int color = ClientHandler.VISUALS.get(player.getId()).color();
+            for (int i = 0; i < 3; i++) {
+                double angle = random.nextDouble() * Math.PI * 2;
+                mc.level.addParticle(new CEOptions(ModContent.CE_FLAME.get(), color),
+                        player.getX() + Math.cos(angle) * 2.5, player.getY() + 0.05, player.getZ() + Math.sin(angle) * 2.5, 0, 0.015, 0);
+            }
+        }
+    }
+
+    /** Слабый круг простой территории с обводкой цвета CE. */
+    @SubscribeEvent
+    public static void simpleDomainCircle(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null) return;
+        var camera = e.getCamera().getPosition();
+        var buffers = mc.renderBuffers().bufferSource();
+        boolean drawn = false;
+        for (var player : mc.level.players()) {
+            if (!simple(player)) continue;
+            int color = ClientHandler.VISUALS.get(player.getId()).color();
+            float r = (color >> 16 & 255) / 255F, g = (color >> 8 & 255) / 255F, b = (color & 255) / 255F;
+            var at = player.getPosition(e.getPartialTick()).subtract(camera);
+            var pose = e.getPoseStack();
+            pose.pushPose();
+            pose.translate(at.x, at.y + 0.03, at.z);
+            var c = buffers.getBuffer(BoltRenderType.SHELL);
+            var m = pose.last().pose();
+            for (int i = 0; i < 48; i++) {
+                float a0 = (float) (Math.PI * 2 * i / 48), a1 = (float) (Math.PI * 2 * (i + 1) / 48);
+                float x0 = (float) Math.cos(a0), z0 = (float) Math.sin(a0), x1 = (float) Math.cos(a1), z1 = (float) Math.sin(a1);
+                // заливка
+                c.vertex(m, 0, 0, 0).color(r, g, b, 0.05F).endVertex();
+                c.vertex(m, x0 * 2.35F, 0, z0 * 2.35F).color(r, g, b, 0.14F).endVertex();
+                c.vertex(m, x1 * 2.35F, 0, z1 * 2.35F).color(r, g, b, 0.14F).endVertex();
+                c.vertex(m, 0, 0, 0).color(r, g, b, 0.05F).endVertex();
+                // обводка
+                c.vertex(m, x0 * 2.35F, 0.005F, z0 * 2.35F).color(r, g, b, 0.75F).endVertex();
+                c.vertex(m, x0 * 2.5F, 0.005F, z0 * 2.5F).color(r, g, b, 0.75F).endVertex();
+                c.vertex(m, x1 * 2.5F, 0.005F, z1 * 2.5F).color(r, g, b, 0.75F).endVertex();
+                c.vertex(m, x1 * 2.35F, 0.005F, z1 * 2.35F).color(r, g, b, 0.75F).endVertex();
+            }
+            pose.popPose();
+            drawn = true;
+        }
+        if (drawn) buffers.endBatch(BoltRenderType.SHELL);
     }
 
     private static int bounceWait;
@@ -211,9 +291,9 @@ public final class ClientEvents {
         int theme = insideDomain(Minecraft.getInstance());
         if (theme < 0) return;
         float shade = theme == 1 ? 1 : 0; // сфера изнутри чисто белая или чисто чёрная
-        e.setRed(shade);
-        e.setGreen(shade);
-        e.setBlue(shade);
+        e.setRed(theme == 2 ? 0.22F : shade);
+        e.setGreen(theme == 2 ? 0.05F : shade);
+        e.setBlue(theme == 2 ? 0.01F : shade);
     }
 
     @SubscribeEvent

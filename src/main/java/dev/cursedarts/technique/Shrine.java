@@ -24,7 +24,7 @@ public class Shrine implements Technique {
     public String id() { return "shrine"; }
 
     @Override
-    public List<String> abilities() { return List.of("dismantle", "cleave", "fuga"); }
+    public List<String> abilities() { return List.of("dismantle", "cleave", "fuga", "cutting_touch"); }
 
     @Override
     public Domain domain() { return DOMAIN; }
@@ -51,6 +51,7 @@ public class Shrine implements Technique {
         CEData data = CEData.of(player);
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
+        if (ability == 3) { Touch.toggle(player); return; }
         String key = "cd_" + ability;
         if (now < data.getLong(key)) return;
 

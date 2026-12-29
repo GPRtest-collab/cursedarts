@@ -12,6 +12,7 @@ import java.util.List;
 
 /** Территория Idle Death Gamble: урона не наносит, зато крутит барабаны на джекпот. */
 public class GambleDomain extends Domain {
+    @Override public int theme() { return 1; }
     @Override public float radius() { return 13; }
     @Override public int duration() { return 500; }
     @Override public float cost() { return 90; }
@@ -23,6 +24,7 @@ public class GambleDomain extends Domain {
     public void sureHit(ServerLevel level, DomainEntity domain, LivingEntity owner, List<LivingEntity> targets) {
         // гарантированное "попадание": правила игры вбиваются в голову и ненадолго сбивают с толку
         for (LivingEntity target : targets) {
+            if (dev.cursedarts.core.SimpleDomain.block(target)) continue;
             if (domain.tickCount < DomainEntity.BUILD_TICKS + 40) {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2, false, false, false));
             }

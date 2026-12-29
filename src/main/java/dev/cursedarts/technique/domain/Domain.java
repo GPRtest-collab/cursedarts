@@ -19,6 +19,9 @@ public abstract class Domain {
     /** Перезарядка в тиках, считая от раскрытия. */
     public int cooldown() { return 1200; }
 
+    /** Оформление интерьера: 0 святилище, 1 игровой зал, 2 вулкан. */
+    public int theme() { return 0; }
+
     /** Есть ли открытый вариант (без барьера). */
     public boolean canBeOpen() { return false; }
     public float openRadius() { return radius() * 1.7F; }

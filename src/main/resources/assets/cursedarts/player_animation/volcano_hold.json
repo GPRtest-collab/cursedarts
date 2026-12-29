@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "name": "volcano_hold",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 72000,
+    "stopTick": 72004,
+    "isLoop": false,
+    "returnTick": 0,
+    "nsfw": false,
+    "degrees": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -95,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -30,
+          "yaw": 20,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 6,
+          "yaw": -8,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 71999,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -95,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 71999,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": -30,
+          "yaw": 20,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 71999,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 6,
+          "yaw": -8,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

@@ -51,6 +51,7 @@ public final class Guard {
                 || direct instanceof PachinkoBallEntity || direct instanceof DoorsEntity
                 || direct instanceof dev.cursedarts.entity.BloodOrbEntity || direct instanceof dev.cursedarts.entity.BloodBeamEntity
                 || direct instanceof dev.cursedarts.entity.BloodDiscEntity
+                || direct instanceof dev.cursedarts.entity.EmberEntity || direct instanceof dev.cursedarts.entity.MeteorEntity
                 || direct instanceof InfusedBlockEntity block && block.infused()
                 || source.is(DamageTypes.INDIRECT_MAGIC) && direct instanceof LivingEntity living
                 && !CEData.of(living).technique().isEmpty();

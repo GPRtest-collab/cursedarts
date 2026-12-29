@@ -53,6 +53,10 @@ public final class ModContent {
     public static final RegistryObject<EntityType<BloodBeamEntity>> BLOOD_BEAM = entity("blood_beam", BloodBeamEntity::new, 0.1F, 1, false);
     public static final RegistryObject<EntityType<BloodDiscEntity>> BLOOD_DISC = entity("blood_disc", BloodDiscEntity::new, 0.6F, 1, false);
 
+    public static final RegistryObject<EntityType<EmberEntity>> EMBER = entity("ember", EmberEntity::new, 0.2F, 1, false);
+    public static final RegistryObject<EntityType<VolcanoEntity>> VOLCANO = entity("volcano", VolcanoEntity::new, 0.6F, 10, false);
+    public static final RegistryObject<EntityType<MeteorEntity>> METEOR = entity("meteor", MeteorEntity::new, 1.0F, 1, false);
+
     public static final RegistryObject<ParticleType<CEOptions>> CE_FLAME = particle("ce_flame");
     public static final RegistryObject<ParticleType<CEOptions>> CE_SPARK = particle("ce_spark");
 
@@ -60,6 +64,7 @@ public final class ModContent {
     public static final RegistryObject<Item> SHRINE_SEAL = seal("shrine");
     public static final RegistryObject<Item> IDLE_DEATH_GAMBLE_SEAL = seal("idle_death_gamble");
     public static final RegistryObject<Item> BLOOD_MANIPULATION_SEAL = seal("blood_manipulation");
+    public static final RegistryObject<Item> DISASTER_FLAMES_SEAL = seal("disaster_flames");
 
     private static <T extends Entity> RegistryObject<EntityType<T>> entity(String name, EntityType.EntityFactory<T> factory,
                                                                           float size, int interval, boolean save) {
@@ -96,6 +101,7 @@ public final class ModContent {
                 e.accept(SHRINE_SEAL);
                 e.accept(IDLE_DEATH_GAMBLE_SEAL);
                 e.accept(BLOOD_MANIPULATION_SEAL);
+                e.accept(DISASTER_FLAMES_SEAL);
             }
         });
     }

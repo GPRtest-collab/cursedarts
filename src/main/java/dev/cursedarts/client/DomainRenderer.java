@@ -73,6 +73,10 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
             gamble(domain, age, pose, buffer);
             return;
         }
+        if (domain.theme() == 2) {
+            volcano(domain, age, pose, buffer);
+            return;
+        }
 
         if (domain.open()) {
             // круг расходится до границы и медленно гаснет
@@ -144,6 +148,64 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
         pose.popPose();
     }
 
+    /** Жерло вулкана: скальные стены с прожилками магмы, озёра лавы и конус за спиной хозяина. */
+    private void volcano(DomainEntity domain, float age, PoseStack pose, MultiBufferSource buffer) {
+        if (age < DomainEntity.BUILD_TICKS * 0.6F) return;
+        float radius = domain.radius() - 0.7F;
+        var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        if (camera.distanceTo(domain.position()) < domain.radius()) rocks(radius, age, pose, buffer);
+        VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
+        Matrix4f m = pose.last().pose();
+        disc(c, m, radius, 0.015F, 0.16F, 0.05F, 0.02F, 0.8F);
+        for (int i = 0; i < 9; i++) { // лавовые озёра
+            float ox = Mth.sin(i * 2.4F + 1) * radius * 0.65F, oz = Mth.cos(i * 4.1F) * radius * 0.65F;
+            float size = 0.9F + (i % 3) * 0.6F + Mth.sin(age * 0.1F + i) * 0.15F;
+            pose.pushPose();
+            pose.translate(ox, i * 0.001F, oz);
+            disc(c, pose.last().pose(), size, 0.03F, 1.0F, 0.38F, 0.02F, 0.9F);
+            disc(c, pose.last().pose(), size * 0.5F, 0.04F, 1.0F, 0.8F, 0.2F, 0.9F);
+            pose.popPose();
+        }
+        float rise = Mth.clamp((age - 24) / 30F, 0, 1);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-domain.facing()));
+        pose.translate(0, (rise - 1) * 5, -(domain.radius() - 6));
+        for (int layer = 0; layer < 5; layer++) {
+            float size = 5.5F - layer;
+            box(pose, buffer, 0, layer * 0.9F, 0, size, 0.9F, size * 0.8F,
+                    (layer % 2 == 0 ? Blocks.BASALT : Blocks.BLACKSTONE).defaultBlockState());
+        }
+        box(pose, buffer, 0, 4.5F, 0, 1.2F, 0.3F, 1.0F, Blocks.MAGMA_BLOCK.defaultBlockState());
+        box(pose, buffer, 0, 1.0F, 2.25F - 0.1F, 0.5F, 2.8F, 0.15F, Blocks.MAGMA_BLOCK.defaultBlockState());
+        pose.popPose();
+    }
+
+    private static void rocks(float radius, float age, PoseStack pose, MultiBufferSource buffer) {
+        VertexConsumer c = buffer.getBuffer(BoltRenderType.CORE);
+        Matrix4f m = pose.last().pose();
+        for (int i = 0; i < 40; i++) {
+            for (int j = 0; j < 12; j++) {
+                float noise = Mth.frac(Mth.sin(i * 127.1F + j * 311.7F) * 4375.85F);
+                boolean vein = noise > 0.86F;
+                float glow = vein ? 0.8F + Mth.sin(age * 0.15F + i + j) * 0.2F : 0;
+                float shade = 0.05F + noise * 0.1F + (j < 3 ? 0.04F : 0);
+                float r = vein ? glow : shade * 1.3F, g = vein ? glow * 0.3F : shade * 0.6F, b = vein ? 0.02F : shade * 0.45F;
+                ring(c, m, radius, i, j, r, g, b);
+                ring(c, m, radius, i + 1, j, r, g, b);
+                ring(c, m, radius, i + 1, j + 1, r, g, b);
+                ring(c, m, radius, i, j + 1, r, g, b);
+            }
+        }
+    }
+
+    /** Точка неровной каменной стены; соседние клетки получают одну и ту же. */
+    private static void ring(VertexConsumer c, Matrix4f m, float radius, int i, int j, float r, float g, float b) {
+        int wrapped = i % 40;
+        float bump = radius * (1 - Mth.frac(Mth.sin(wrapped * 12.9F + j * 78.2F) * 437.5F) * 0.09F);
+        float yaw = Mth.TWO_PI * wrapped / 40, pitch = Mth.HALF_PI * j / 12;
+        vertex(c, m, Mth.cos(yaw) * Mth.cos(pitch) * bump, Mth.sin(pitch) * bump, Mth.sin(yaw) * Mth.cos(pitch) * bump, r, g, b, 1);
+    }
+
     /** Столкновение: каждая половина показывает территорию своего хозяина, между ними разлом. */
     private void clash(DomainEntity domain, float age, PoseStack pose, MultiBufferSource buffer) {
         float radius = domain.radius() - 1;
@@ -171,7 +233,7 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
     private void half(DomainEntity domain, int theme, float radius, PoseStack pose, MultiBufferSource buffer) {
         VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
         Matrix4f m = pose.last().pose();
-        float r = theme == 1 ? 0.85F : 0.22F, g = theme == 1 ? 0.83F : 0.0F, b = theme == 1 ? 0.75F : 0.02F;
+        float r = theme == 1 ? 0.85F : theme == 2 ? 0.55F : 0.22F, g = theme == 1 ? 0.83F : theme == 2 ? 0.18F : 0.0F, b = theme == 1 ? 0.75F : 0.02F;
         for (int i = 0; i < 24; i++) {
             float a0 = Mth.PI + i * Mth.PI / 24, a1 = Mth.PI + (i + 1) * Mth.PI / 24;
             vertex(c, m, 0, 0.02F, 0, r, g, b, 0.7F);
@@ -195,6 +257,11 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
                 pose.popPose();
             }
             pose.popPose();
+        } else if (theme == 2) {
+            for (int layer = 0; layer < 4; layer++) {
+                box(pose, buffer, 0, layer * 0.9F, -(radius - 5), 4.5F - layer, 0.9F, 4.0F - layer,
+                        (layer == 3 ? Blocks.MAGMA_BLOCK : Blocks.BASALT).defaultBlockState());
+            }
         } else {
             pose.pushPose();
             pose.translate(0, 0, -(radius - 5));

@@ -1,4 +1,4 @@
-# Cursed Arts (Forge 1.20.1), версия 0.7.0
+# Cursed Arts (Forge 1.20.1), версия 0.8.0
 
 Нужны Forge 47.3.0+ и **playerAnimator** (Forge, 1.20.1). Готовый jar: вкладка Actions, артефакт `cursedarts-jar`.
 
@@ -14,6 +14,7 @@
 | Shift + удар | пинок, отбрасывает врага (CE в ногах: сильный пинок вместо кулака) |
 | X | сменить приём |
 | H (держать) | обратная проклятая техника (RCT) |
+| U | простая территория (Simple Domain) |
 | Y / Shift+Y | закрытая / открытая территория, повторно: разбить |
 
 Все три части тела заряжены на 75%+: тело покрыто CE, удары без CE не наносят урона, удары с CE ослаблены.
@@ -32,6 +33,13 @@ Supernova: шарик летит, куда смотришь; повторно B 
 Взрывается сам через 15 секунд или если уйти дальше 24 блоков.
 Slicing Exorcism: два шарика сжимаются в летящий режущий диск.
 
+**Disaster Flames:** Ember Insects (жуки-угли липнут и взрываются), Volcanoes (держать B, навестись на пол или стену,
+отпустить), Maximum: Meteor (держать B 2,5 секунды, навестись, отпустить), Heat Touch (переключатель: удары поджигают).
+Территория: Coffin of the Iron Mountain.
+
+**Simple Domain (U):** круг под ногами гасит гарантированное попадание чужой территории. Нужно от 20% CE в ногах,
+заряд постоянно тратится: подливай клавишей C.
+
 **Idle Death Gamble:** шарики патинко (Shift: очередь из шести), двери (CE в обе руки, держать B, навести, отпустить; промахнувшиеся двери
 висят 8 секунд как трамплины, не больше трёх),
 рывок удачи (CE в ногах). Территория: внутри неё каждый шарик или хлопок дверей крутит барабаны.
@@ -47,12 +55,12 @@ Slicing Exorcism: два шарика сжимаются в летящий ре�
 **RCT:** открывается, если выжить на волоске (осталось 1 сердце или меньше после удара). Белая энергия
 лечит и отращивает конечности, тратя много CE. Для проверки: `/cursedarts rct` и `/cursedarts cut`.
 
-**Shrine:** Dismantle (Shift: три разреза), Cleave (вплотную, сильнее по крепким целям), Fuga (50% в обеих руках).
+**Shrine:** Cutting Touch (переключатель: удары режут, 15 CE за удар), Dismantle (Shift: три разреза), Cleave (вплотную, сильнее по крепким целям), Fuga (50% в обеих руках).
 Территория: CE в обе руки, Y (или Shift+Y).
 
-Шансы мобов: `curseBoogieWoogie`, `curseShrine`, `curseIdleDeathGamble`, `curseBloodManipulation`, `cursePlain`, `ceRegenPercentPerSecond` в `config/cursedarts-common.toml`.
+Шансы мобов: `curseBoogieWoogie`, `curseShrine`, `curseIdleDeathGamble`, `curseBloodManipulation`, `curseDisasterFlames`, `cursePlain`, `ceRegenPercentPerSecond` в `config/cursedarts-common.toml`.
 
-Получить технику: печать (крафт) или `/cursedarts technique boogie_woogie|shrine|idle_death_gamble|blood_manipulation`.
+Получить технику: печать (крафт) или `/cursedarts technique boogie_woogie|shrine|idle_death_gamble|blood_manipulation|disaster_flames`.
 Boogie Woogie: бумага, сверху и снизу осколки аметиста, по бокам золото. Shrine: бумага, кремень, редстоун.
 Idle Death Gamble: бумага, самородки железа, изумруды. Blood Manipulation: бумага, гнилая плоть, редстоун.
 

@@ -38,6 +38,7 @@ public final class LimbEvents {
             return "shrine".equals(CEData.of(attacker).technique()) ? 0.35F : 0;
         }
         if (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)) {
+            if (!Touch.active(attacker).isEmpty() && CEData.of(attacker).flag("cutHit")) return 0.2F;
             Item item = attacker.getMainHandItem().getItem();
             return item instanceof SwordItem || item instanceof AxeItem ? 0.2F : 0;
         }

@@ -1,0 +1,101 @@
+package dev.cursedarts.entity;
+
+import dev.cursedarts.core.Effects;
+import dev.cursedarts.core.ModContent;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+/** Жук-уголёк: липнет и хлопает через секунду. Жерла плюются такими же, но без задержки. */
+public class EmberEntity extends VisualEntity {
+    private static final DustParticleOptions ORANGE = new DustParticleOptions(new Vector3f(1.0F, 0.45F, 0.05F), 1.6F);
+    private LivingEntity owner;
+    private Vec3 velocity = Vec3.ZERO;
+    private Entity stuckTo;
+    private Vec3 offset = Vec3.ZERO;
+    private boolean sticky;
+    private int fuse = -1;
+
+    public EmberEntity(EntityType<? extends EmberEntity> type, Level level) { super(type, level); }
+
+    public static void spawn(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 velocity, boolean sticky) {
+        EmberEntity e = new EmberEntity(ModContent.EMBER.get(), level);
+        e.owner = owner;
+        e.velocity = velocity;
+        e.sticky = sticky;
+        e.setPos(from);
+        level.addFreshEntity(e);
+    }
+
+    @Override
+    protected void defineSynchedData() {}
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level() instanceof ServerLevel level)) {
+            level().addParticle(ParticleTypes.SMALL_FLAME, getX(), getY(), getZ(), 0, 0, 0);
+            return;
+        }
+        if (owner == null) { discard(); return; }
+        if (fuse >= 0) {
+            if (stuckTo != null && stuckTo.isAlive()) setPos(stuckTo.position().add(offset));
+            if (--fuse <= 0) pop(level);
+            return;
+        }
+        velocity = sticky // жуки мечутся, плевки жерл летят дугой
+                ? velocity.add((random.nextFloat() - 0.5) * 0.08, (random.nextFloat() - 0.5) * 0.06, (random.nextFloat() - 0.5) * 0.08)
+                : velocity.add(0, -0.03, 0);
+        Vec3 from = position();
+        Vec3 to = from.add(velocity);
+        HitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        Vec3 end = wall.getType() == HitResult.Type.MISS ? to : wall.getLocation();
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().expandTowards(velocity).inflate(0.2),
+                e -> e != owner && e.isAlive() && !e.isAlliedTo(owner))) {
+            var hit = e.getBoundingBox().inflate(0.2).clip(from, end);
+            if (hit.isEmpty() && !e.getBoundingBox().inflate(0.2).contains(from)) continue;
+            stuckTo = e;
+            offset = hit.orElse(from).subtract(e.position());
+            end = hit.orElse(from);
+            land(level);
+            setPos(end);
+            return;
+        }
+        if (wall.getType() != HitResult.Type.MISS) {
+            setPos(end.subtract(velocity.normalize().scale(0.08)));
+            land(level);
+            return;
+        }
+        setPos(to);
+        if (tickCount > 30) pop(level);
+    }
+
+    private void land(ServerLevel level) {
+        if (!sticky) { pop(level); return; }
+        fuse = 20;
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.SILVERFISH_STEP, getSoundSource(), 1.0F, 1.8F);
+    }
+
+    private void pop(ServerLevel level) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.6),
+                e -> e != owner && e.isAlive() && !e.isAlliedTo(owner))) {
+            e.invulnerableTime = 0;
+            e.hurt(owner.damageSources().mobProjectile(this, owner), sticky ? 4 : 5);
+            e.setSecondsOnFire(3);
+        }
+        Effects.burst(level, ORANGE, position(), 30, 0.5, 0.2);
+        Effects.burst(level, ParticleTypes.FLAME, position(), 15, 0.2, 0.12);
+        Effects.burst(level, ParticleTypes.LAVA, position(), 4, 0.2, 0);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, getSoundSource(), 1.0F, 0.8F);
+        discard();
+    }
+}

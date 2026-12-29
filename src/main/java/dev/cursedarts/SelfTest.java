@@ -78,6 +78,7 @@ final class SelfTest {
             check(event.getServer().getAdvancements().getAdvancement(CursedArts.id("rct")) != null, "rct advancement missing");
             check(event.getServer().getAdvancements().getAdvancement(CursedArts.id("awaken")) != null, "awaken advancement missing");
             check(Techniques.get("blood_manipulation") != null, "blood manipulation missing");
+            check(Techniques.get("disaster_flames").domain() != null, "disaster flames missing");
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;

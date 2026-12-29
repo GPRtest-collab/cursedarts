@@ -4,7 +4,6 @@ import dev.cursedarts.core.CEData;
 import dev.cursedarts.core.DomainBarrierBlock;
 import dev.cursedarts.core.DomainStore;
 import dev.cursedarts.core.Jackpot;
-import dev.cursedarts.technique.domain.GambleDomain;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.decoration.HangingEntity;
@@ -81,7 +80,7 @@ public class DomainEntity extends VisualEntity {
         d.entityData.set(COLOR, domain.color());
         d.entityData.set(OPEN, open);
         d.entityData.set(FACING, owner.getYRot());
-        d.entityData.set(THEME, domain instanceof GambleDomain ? 1 : 0);
+        d.entityData.set(THEME, domain.theme());
         d.entityData.set(REELS, 123);
         if (!open) {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(radius),
@@ -217,7 +216,7 @@ public class DomainEntity extends VisualEntity {
         ownerScore = level.getEntity(owner) instanceof LivingEntity l ? startScore(l) : 0;
         challengerScore = startScore(by);
         Domain theirs = domainOf(by);
-        entityData.set(CLASH, theirs instanceof GambleDomain ? 2 : 1);
+        entityData.set(CLASH, theirs == null ? 1 : theirs.theme() + 1);
         Vec3 dir = by.position().subtract(position()).multiply(1, 0, 1);
         if (dir.lengthSqr() < 1) dir = Vec3.directionFromRotation(0, by.getYRot()).reverse();
         dir = dir.normalize();
@@ -272,7 +271,7 @@ public class DomainEntity extends VisualEntity {
         clashTotal = tickCount; // длительность отсчитывается заново
         spinTicks = 0;
         misses = 0;
-        entityData.set(THEME, domain instanceof GambleDomain ? 1 : 0);
+        entityData.set(THEME, domain.theme());
         entityData.set(CLASH, 0);
         entityData.set(COLOR, domain.color());
         entityData.set(FACING, yaw);

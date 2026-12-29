@@ -20,6 +20,7 @@ import java.util.Set;
 public class BloodDiscEntity extends VisualEntity {
     private LivingEntity owner;
     private Vec3 velocity = Vec3.ZERO;
+    private int bounces = 5;
     private final Set<Integer> hit = new HashSet<>();
 
     public BloodDiscEntity(EntityType<? extends BloodDiscEntity> type, Level level) { super(type, level); }
@@ -42,7 +43,7 @@ public class BloodDiscEntity extends VisualEntity {
             level().addParticle(Limbs.BLOOD, getX(), getY(), getZ(), 0, 0, 0);
             return;
         }
-        if (owner == null || tickCount > 40) {
+        if (owner == null || tickCount > 60) {
             discard();
             return;
         }
@@ -59,7 +60,16 @@ public class BloodDiscEntity extends VisualEntity {
         if (tickCount % 3 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, getSoundSource(), 0.5F, 1.9F);
         if (wall.getType() != HitResult.Type.MISS) {
             Effects.burst(level, Limbs.BLOOD, end, 30, 0.3, 0.2);
-            discard();
+            if (bounces-- <= 0 || !(wall instanceof net.minecraft.world.phys.BlockHitResult block)) {
+                discard();
+                return;
+            }
+            var n = block.getDirection().getNormal();
+            velocity = new Vec3(n.getX() != 0 ? -velocity.x : velocity.x, n.getY() != 0 ? -velocity.y : velocity.y,
+                    n.getZ() != 0 ? -velocity.z : velocity.z);
+            hit.clear(); // после отскока может задеть снова
+            setPos(end.add(n.getX() * 0.1, n.getY() * 0.1, n.getZ() * 0.1));
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.SLIME_BLOCK_HIT, getSoundSource(), 1.0F, 1.6F);
             return;
         }
         setPos(to);

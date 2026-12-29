@@ -30,6 +30,7 @@ public final class ClientSetup {
     static final KeyMapping CYCLE = key("cycle", GLFW.GLFW_KEY_X);
     static final KeyMapping DOMAIN = key("domain", GLFW.GLFW_KEY_Y);
     static final KeyMapping RCT = key("rct", GLFW.GLFW_KEY_H);
+    static final KeyMapping SIMPLE = key("simple_domain", GLFW.GLFW_KEY_U);
 
     private static KeyMapping key(String name, int code) {
         return new KeyMapping("key.cursedarts." + name, KeyConflictContext.IN_GAME,
@@ -48,6 +49,7 @@ public final class ClientSetup {
         e.register(CYCLE);
         e.register(DOMAIN);
         e.register(RCT);
+        e.register(SIMPLE);
     }
 
     @SubscribeEvent
@@ -72,6 +74,9 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModContent.BLOOD_ORB.get(), BloodRenderers.Orb::new);
         e.registerEntityRenderer(ModContent.BLOOD_BEAM.get(), BloodRenderers.Beam::new);
         e.registerEntityRenderer(ModContent.BLOOD_DISC.get(), BloodRenderers.Disc::new);
+        e.registerEntityRenderer(ModContent.EMBER.get(), FlameRenderers.Ember::new);
+        e.registerEntityRenderer(ModContent.VOLCANO.get(), FlameRenderers.Volcano::new);
+        e.registerEntityRenderer(ModContent.METEOR.get(), FlameRenderers.Meteor::new);
     }
 
     @SubscribeEvent

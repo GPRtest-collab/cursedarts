@@ -84,6 +84,8 @@ public final class ServerEvents {
         Guard.tick(player);
         Limbs.tick(player);
         Awakening.tick(player);
+        SimpleDomain.tick(player);
+        if (player.isOnFire() && "disaster_flames".equals(data.technique())) player.clearFire();
         dev.cursedarts.technique.BloodManipulation.tick(player);
         if (now % 5 == 0) dev.cursedarts.technique.BoogieWoogie.prune(player);
         if (now % 2 == 0) {
@@ -125,6 +127,11 @@ public final class ServerEvents {
                 event.setAmount(hit.damage());
                 cursed |= hit.cursed();
                 flash = hit.flash();
+                if (attacker instanceof ServerPlayer sp) {
+                    float extra = Touch.onHit(sp, victim);
+                    event.setAmount(event.getAmount() + extra);
+                    cursed |= extra > 0;
+                }
             }
         }
         event.setAmount(Guard.defend(victim, event.getSource(), event.getAmount(), cursed, flash));
@@ -216,6 +223,7 @@ public final class ServerEvents {
         Progression.update(p);
         CEData.of(p).setInt("hold", 0);
         CEData.of(p).setLong("sliceAt", 0);
+        CEData.of(p).setFlag("simple", false);
         CEData.of(p).setFlag("rctHeld", false);
         for (String slot : dev.cursedarts.technique.BoogieWoogie.SLOTS) CEData.of(p).setInt(slot, 0);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);

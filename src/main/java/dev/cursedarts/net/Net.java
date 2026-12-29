@@ -25,20 +25,20 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "7", "7"::equals, "7"::equals);
+            CursedArts.id("main"), () -> "8", "8"::equals, "8"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
     public record Sync(float ce, float maxCe, float right, float left, float legs, String technique, int ability,
                        boolean curse, int color, int jackpot, int sel1, int sel2) {}
-    public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, int pose, int lost, boolean rct) {}
+    public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, int pose, int lost, boolean rct, int flags) {}
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
     /** open=true: сервер просит открыть меню; от клиента: сохранить. */
     public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle,
                            boolean realisticUnlock, boolean curseNames) {}
 
-    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10;
+    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10, SIMPLE = 11;
 
     public static void register() {
         Optional<NetworkDirection> toServer = Optional.of(NetworkDirection.PLAY_TO_SERVER);
@@ -58,8 +58,8 @@ public final class Net {
                 (m, c) -> client(c, () -> ClientHandler.sync(m)), toClient);
         CHANNEL.registerMessage(3, Visual.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); b.writeFloat(m.right());
-                    b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeInt(m.color()); b.writeVarInt(m.pose()); b.writeVarInt(m.lost()); b.writeBoolean(m.rct()); },
-                b -> new Visual(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()),
+                    b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeInt(m.color()); b.writeVarInt(m.pose()); b.writeVarInt(m.lost()); b.writeBoolean(m.rct()); b.writeVarInt(m.flags()); },
+                b -> new Visual(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt()),
                 (m, c) -> client(c, () -> ClientHandler.visual(m)), toClient);
         CHANNEL.registerMessage(4, Animate.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeUtf(m.name()); },
@@ -144,6 +144,7 @@ public final class Net {
                     p.displayClientMessage(Component.translatable("ability.cursedarts." + t.abilities().get(next)), true);
                 }
                 case DOMAIN -> Domains.toggle(p, m.sneaking());
+                case SIMPLE -> SimpleDomain.toggle(p);
                 case GRAB_THROW -> BlockThrow.grabOrThrow(p);
                 default -> {}
             }
@@ -185,7 +186,8 @@ public final class Net {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), new Visual(e.getId(), d.heldBlockId(),
                 d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS),
                 Limbs.rctActive(e) ? Limbs.RCT_COLOR : d.color(), d.flag("guard") ? 1 : d.getInt("hold"),
-                Limbs.mask(e), Limbs.rctActive(e)));
+                Limbs.mask(e), Limbs.rctActive(e),
+                (SimpleDomain.active(e) ? 1 : 0) | (Touch.active(e).isEmpty() ? 0 : 2)));
     }
 
     public static void animate(LivingEntity e, String name) {
