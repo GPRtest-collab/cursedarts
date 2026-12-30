@@ -4,7 +4,6 @@ import dev.cursedarts.core.Effects;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import dev.cursedarts.net.Net;
 import dev.cursedarts.core.EmberFireBlock;
@@ -171,16 +170,12 @@ public class EmberEntity extends VisualEntity {
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, getSoundSource(), 1.0F, 0.8F);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, getSoundSource(), 0.8F, 1.35F);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, getSoundSource(), 0.7F, 1.5F);
-        BlockPos at = blockPosition();
-        EmberFireBlock.ignite(level, at);
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (random.nextFloat() < 0.5F) EmberFireBlock.ignite(level, at.relative(side));
-        }
+        EmberFireBlock.ignite(level, blockPosition());
     }
 
     private void splash(ServerLevel level) {
         Effects.burst(level, ParticleTypes.LAVA, position(), 6, 0.15, 0);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.LAVA_POP, getSoundSource(), 1.2F, 0.8F);
-        EmberFireBlock.ignite(level, blockPosition());
+        if (random.nextFloat() < 0.3F) EmberFireBlock.ignite(level, blockPosition());
     }
 }

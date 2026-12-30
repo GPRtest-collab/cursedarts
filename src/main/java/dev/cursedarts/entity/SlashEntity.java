@@ -32,17 +32,19 @@ public class SlashEntity extends VisualEntity {
 
     private LivingEntity owner;
     private float damage;
+    private boolean stacks; // не гасится неуязвимостью от соседнего разреза
     private final Set<Integer> hit = new HashSet<>();
 
     public SlashEntity(EntityType<? extends SlashEntity> type, Level level) { super(type, level); }
 
-    public static void spawn(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 velocity, float width, float roll,
+    public static SlashEntity spawn(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 velocity, float width, float roll,
                              float damage, int life) {
         SlashEntity s = create(level, from, velocity, width, roll, life);
         s.owner = owner;
         s.damage = damage;
         s.entityData.set(MOVING, true);
         level.addFreshEntity(s);
+        return s;
     }
 
     public static void visual(ServerLevel level, Vec3 at, Vec3 facing, float width, float roll, int life) {
@@ -58,6 +60,8 @@ public class SlashEntity extends VisualEntity {
         s.entityData.set(LIFE, life);
         return s;
     }
+
+    public void stack() { stacks = true; }
 
     public Vector3f facing() { return entityData.get(FACING); }
     public float width() { return entityData.get(WIDTH); }
@@ -95,7 +99,9 @@ public class SlashEntity extends VisualEntity {
             double half = width() / 2;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(half * 0.6),
                     e -> e != owner && e.isAlive() && !e.isAlliedTo(owner))) {
-                if (hit.add(e.getId())) e.hurt(owner.damageSources().mobProjectile(this, owner), damage);
+                if (!hit.add(e.getId())) continue;
+                if (stacks) e.invulnerableTime = 0;
+                e.hurt(owner.damageSources().mobProjectile(this, owner), damage);
             }
             cutPlants(level, BlockPos.containing(end));
             if (wall.getType() != HitResult.Type.MISS) {

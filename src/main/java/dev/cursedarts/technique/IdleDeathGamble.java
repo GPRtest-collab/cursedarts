@@ -54,14 +54,14 @@ public class IdleDeathGamble implements Technique {
         switch (ability) {
             case 0 -> {
                 BodyPart part = data.charge(BodyPart.RIGHT_ARM) >= data.charge(BodyPart.LEFT_ARM) ? BodyPart.RIGHT_ARM : BodyPart.LEFT_ARM;
-                float charge = sneaking ? 25 : 8, ce = sneaking ? 20 : 6;
+                float charge = 8, ce = 6;
                 if (data.ce() < ce) { say(player, "no_ce"); return; }
                 if (data.charge(part) < charge) { say(player, "need_arm"); return; }
                 data.setCharge(part, data.charge(part) - charge);
                 data.spend(ce);
-                balls(level, player, player.getLookAngle(), sneaking ? 6 : 1);
+                balls(level, player, player.getLookAngle());
                 Net.animate(player, part == BodyPart.RIGHT_ARM ? "punch_right" : "punch_left");
-                data.setLong(key, now + (sneaking ? 40 : 8));
+                data.setLong(key, now + 8);
             }
             case 1 -> {
                 if (data.charge(BodyPart.RIGHT_ARM) < 20 || data.charge(BodyPart.LEFT_ARM) < 20) { say(player, "need_both_arms"); return; }
@@ -108,9 +108,9 @@ public class IdleDeathGamble implements Technique {
         if (d != null) d.spin();
     }
 
-    private static void balls(ServerLevel level, LivingEntity user, Vec3 look, int count) {
+    private static void balls(ServerLevel level, LivingEntity user, Vec3 look) {
         boolean gold = ownDomain(user) != null;
-        for (int i = 0; i < count; i++) PachinkoBallEntity.shoot(level, user, look, count == 1 ? 0 : 7, gold);
+        PachinkoBallEntity.shoot(level, user, look, 0, gold);
         Effects.sound(user, SoundEvents.DISPENSER_LAUNCH, 1.0F, 1.6F);
         Effects.sound(user, SoundEvents.CHAIN_BREAK, 1.0F, 1.8F);
         gamble(user);
@@ -137,7 +137,7 @@ public class IdleDeathGamble implements Technique {
     public void useByMob(Mob mob, LivingEntity target) {
         ServerLevel level = (ServerLevel) mob.level();
         Vec3 to = target.getBoundingBox().getCenter().subtract(mob.getEyePosition());
-        balls(level, mob, to, mob.distanceTo(target) < 6 ? 4 : 1);
+        balls(level, mob, to);
         Net.animate(mob, "punch_right");
     }
 }

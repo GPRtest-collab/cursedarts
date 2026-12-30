@@ -57,11 +57,24 @@ public class Shrine implements Technique {
 
         switch (ability) {
             case 0 -> {
-                BodyPart part = arm(player);
-                if (!pay(player, part, sneaking ? 35 : 15, sneaking ? 30 : 10)) return;
-                dismantle(level, player, player.getLookAngle(), sneaking ? 3 : 1);
-                Net.animate(player, part == BodyPart.RIGHT_ARM ? "slash_right" : "slash_left");
-                data.setLong(key, now + (sneaking ? 30 : 8));
+                if (sneaking) { // взмах двумя руками: по разрезу с каждой
+                    if (data.charge(BodyPart.RIGHT_ARM) < 18 || data.charge(BodyPart.LEFT_ARM) < 18 || data.ce() < 22) {
+                        dev.cursedarts.core.Tips.show(player, data.ce() < 22 ? "no_ce" : "need_both_arms");
+                        return;
+                    }
+                    data.setCharge(BodyPart.RIGHT_ARM, data.charge(BodyPart.RIGHT_ARM) - 18);
+                    data.setCharge(BodyPart.LEFT_ARM, data.charge(BodyPart.LEFT_ARM) - 18);
+                    data.spend(22);
+                    crossDismantle(level, player, player.getLookAngle());
+                    Net.animate(player, "slash_both");
+                    data.setLong(key, now + 30);
+                } else {
+                    BodyPart part = arm(player);
+                    if (!pay(player, part, 15, 10)) return;
+                    dismantle(level, player, player.getLookAngle());
+                    Net.animate(player, part == BodyPart.RIGHT_ARM ? "slash_right" : "slash_left");
+                    data.setLong(key, now + 8);
+                }
             }
             case 1 -> {
                 LivingEntity target = aimLiving(player, 5);
@@ -108,13 +121,22 @@ public class Shrine implements Technique {
         data.setLong("cd_2", now + 600);
     }
 
-    private static void dismantle(ServerLevel level, LivingEntity user, Vec3 look, int count) {
+    private static void dismantle(ServerLevel level, LivingEntity user, Vec3 look) {
         Vec3 from = user.getEyePosition().add(look.scale(0.8)).add(0, -0.25, 0);
-        for (int i = 0; i < count; i++) {
-            float roll = count == 1 ? user.getRandom().nextFloat() * 180 - 90 : -55 + 55 * i;
-            SlashEntity.spawn(level, user, from, look.normalize().scale(1.8), 2.6F, roll, 7.0F, 16);
+        SlashEntity.spawn(level, user, from, look.normalize().scale(1.8), 2.6F, user.getRandom().nextFloat() * 180 - 90, 7.0F, 16);
+        Effects.sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4F, 1.6F);
+    }
+
+    /** Два разреза крест-накрест, по одному от каждой руки; попадают оба. */
+    private static void crossDismantle(ServerLevel level, LivingEntity user, Vec3 look) {
+        Vec3 from = user.getEyePosition().add(look.scale(0.8)).add(0, -0.25, 0);
+        Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize().scale(0.3);
+        for (int hand = -1; hand <= 1; hand += 2) {
+            SlashEntity.spawn(level, user, from.add(side.scale(hand)), look.normalize().scale(1.8), 2.6F, 35 * hand, 7.0F, 16)
+                    .stack();
         }
         Effects.sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4F, 1.6F);
+        Effects.sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4F, 1.1F);
     }
 
     private static void cleave(ServerLevel level, LivingEntity user, LivingEntity target, float charge) {
@@ -154,7 +176,7 @@ public class Shrine implements Technique {
     public void useByMob(Mob mob, LivingEntity target) {
         ServerLevel level = (ServerLevel) mob.level();
         if (mob.distanceTo(target) < 3.5) cleave(level, mob, target, 40);
-        else dismantle(level, mob, target.getBoundingBox().getCenter().subtract(mob.getEyePosition()), 1);
+        else dismantle(level, mob, target.getBoundingBox().getCenter().subtract(mob.getEyePosition()));
         Net.animate(mob, "slash_right");
     }
 }

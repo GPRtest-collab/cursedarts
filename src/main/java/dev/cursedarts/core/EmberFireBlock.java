@@ -24,6 +24,10 @@ public class EmberFireBlock extends Block {
 
     /** Поджигает свободное место над твёрдым полом рядом с точкой. */
     public static boolean ignite(ServerLevel level, BlockPos around) {
+        // огоньки не ставим вплотную друг к другу, чтобы пол не превращался в костёр
+        for (BlockPos near : BlockPos.betweenClosed(around.offset(-1, -1, -1), around.offset(1, 1, 1))) {
+            if (level.getBlockState(near).is(ModContent.EMBER_FIRE.get())) return false;
+        }
         for (int dy = 1; dy >= -2; dy--) {
             BlockPos pos = around.offset(0, dy, 0);
             BlockPos below = pos.below();
@@ -65,7 +69,7 @@ public class EmberFireBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(4) == 0) {
+        if (random.nextInt(12) == 0) {
             level.addParticle(ParticleTypes.SMOKE, pos.getX() + random.nextDouble(), pos.getY() + 0.5,
                     pos.getZ() + random.nextDouble(), 0, 0.02, 0);
         }

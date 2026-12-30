@@ -33,7 +33,6 @@ public class VolcanoEntity extends VisualEntity {
     private static final int FIRST = 20, PERIOD = 40, BLAST = 20;
     private static final double RANGE = 10;
     private Vec3 aim;
-    private LivingEntity prey;
     private LivingEntity owner;
 
     public VolcanoEntity(EntityType<? extends VolcanoEntity> type, Level level) { super(type, level); }
@@ -94,13 +93,11 @@ public class VolcanoEntity extends VisualEntity {
 
     private void blast(ServerLevel level, Vec3 mouth, Vec3 normal, int phase) {
         if (phase == 0) { // выбрать цель на весь залп
-            prey = EmberEntity.nearestPrey(level, owner, mouth, RANGE);
+            LivingEntity prey = EmberEntity.nearestPrey(level, owner, mouth, RANGE);
             aim = prey != null ? prey.getBoundingBox().getCenter().subtract(mouth).normalize()
                     : normal.add(random.nextGaussian() * 0.25, 0.2, random.nextGaussian() * 0.25).normalize();
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, getSoundSource(), 2.0F, 0.6F);
-        } else if (prey != null && prey.isAlive()) { // струя медленно поворачивает за целью
-            aim = aim.scale(0.9).add(prey.getBoundingBox().getCenter().subtract(mouth).normalize().scale(0.1)).normalize();
-        }
+        } // направление не меняется до конца залпа
         if (aim == null) return;
         BlockHitResult hit = level.clip(new ClipContext(mouth, mouth.add(aim.scale(RANGE)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
@@ -108,16 +105,16 @@ public class VolcanoEntity extends VisualEntity {
         entityData.set(JET, end.subtract(mouth).toVector3f());
         if (phase % 5 == 0) {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.BLAZE_SHOOT, getSoundSource(), 1.0F, 0.5F);
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(mouth, end).inflate(1),
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(mouth, end).inflate(0.8),
                     e -> e != owner && e.isAlive() && !e.isAlliedTo(owner))) {
-                AABB box = e.getBoundingBox().inflate(0.5);
+                AABB box = e.getBoundingBox().inflate(0.3);
                 if (!box.contains(mouth) && box.clip(mouth, end).isEmpty()) continue;
                 e.invulnerableTime = 0;
                 e.hurt(owner.damageSources().mobProjectile(this, owner), 3);
                 e.setSecondsOnFire(4);
             }
         }
-        if (phase % 6 == 3) { // пол под струёй загорается
+        if (phase % 10 == 3) { // пол под струёй загорается
             Vec3 spot = mouth.lerp(end, 0.4 + random.nextDouble() * 0.6);
             EmberFireBlock.ignite(level, BlockPos.containing(spot.x, spot.y - 0.5, spot.z));
         }
@@ -127,18 +124,18 @@ public class VolcanoEntity extends VisualEntity {
         }
     }
 
-    /** Струя рисуется у клиента обычными частицами огня, не дальше стены. */
+    /** Одна прямая струя: частицы идут ровно по линии от жерла, не дальше стены. */
     private void flames(Vec3 mouth, Vec3 jet) {
         double length = jet.length();
         if (length < 0.1) return;
         Vec3 dir = jet.scale(1 / length);
-        for (int i = 0; i < 28; i++) {
-            double along = random.nextDouble();
-            double spread = 0.08 + along * 0.45;
-            Vec3 at = mouth.add(jet.scale(along)).add((random.nextDouble() - 0.5) * spread,
-                    (random.nextDouble() - 0.5) * spread, (random.nextDouble() - 0.5) * spread);
-            var particle = i % 9 == 0 ? ParticleTypes.LARGE_SMOKE : i % 4 == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME;
-            level().addParticle(particle, at.x, at.y, at.z, dir.x * 0.18, dir.y * 0.18, dir.z * 0.18);
+        double shift = random.nextDouble() * 0.25;
+        for (double along = shift; along < length; along += 0.25) {
+            Vec3 at = mouth.add(dir.scale(along));
+            var particle = random.nextInt(3) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME;
+            level().addParticle(particle,
+                    at.x + (random.nextDouble() - 0.5) * 0.08, at.y + (random.nextDouble() - 0.5) * 0.08,
+                    at.z + (random.nextDouble() - 0.5) * 0.08, dir.x * 0.06, dir.y * 0.06, dir.z * 0.06);
         }
         level().addParticle(ParticleTypes.LAVA, mouth.x, mouth.y, mouth.z, 0, 0, 0);
     }

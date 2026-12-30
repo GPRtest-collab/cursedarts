@@ -43,7 +43,7 @@ public final class ModContent {
                     .pushReaction(PushReaction.BLOCK)));
     public static final RegistryObject<Block> EMBER_FIRE = BLOCKS.register("ember_fire",
             () -> new EmberFireBlock(BlockBehaviour.Properties.of().instabreak().noLootTable().replaceable()
-                    .noCollission().noOcclusion().lightLevel(s -> 11).sound(SoundType.WOOL)
+                    .noCollission().noOcclusion().lightLevel(s -> 7).sound(SoundType.WOOL)
                     .pushReaction(PushReaction.DESTROY)));
     public static final RegistryObject<Block> DOMAIN_FIRE = BLOCKS.register("domain_fire",
             () -> new DomainFireBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
