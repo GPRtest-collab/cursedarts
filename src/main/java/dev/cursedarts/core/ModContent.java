@@ -37,7 +37,14 @@ public final class ModContent {
     public static final RegistryObject<Block> DOMAIN_ROCK = scenery("domain_rock", 0);
     public static final RegistryObject<Block> DOMAIN_STONE = scenery("domain_stone", 0);
     public static final RegistryObject<Block> DOMAIN_MAGMA = scenery("domain_magma", 9);
-    public static final RegistryObject<Block> DOMAIN_LAVA = scenery("domain_lava", 15);
+    public static final RegistryObject<Block> DOMAIN_LAVA = BLOCKS.register("domain_lava",
+            () -> new DomainLavaBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                    .noCollission().noOcclusion().lightLevel(s -> 15).emissiveRendering((s, l, p) -> true)
+                    .pushReaction(PushReaction.BLOCK)));
+    public static final RegistryObject<Block> EMBER_FIRE = BLOCKS.register("ember_fire",
+            () -> new EmberFireBlock(BlockBehaviour.Properties.of().instabreak().noLootTable().replaceable()
+                    .noCollission().noOcclusion().lightLevel(s -> 11).sound(SoundType.WOOL)
+                    .pushReaction(PushReaction.DESTROY)));
     public static final RegistryObject<Block> DOMAIN_FIRE = BLOCKS.register("domain_fire",
             () -> new DomainFireBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
                     .noCollission().noOcclusion().lightLevel(s -> 15).emissiveRendering((s, l, p) -> true)

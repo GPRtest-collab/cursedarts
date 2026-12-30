@@ -45,6 +45,11 @@ final class FlameRenderers {
             float age = ember.tickCount + partial;
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(age * 29));
+            if (ember.drop()) { // капля лавы из жерла
+                block(blocks, pose, buffer, Blocks.MAGMA_BLOCK, 0, 0, 0, 0.22F, 0.22F, 0.22F);
+                pose.popPose();
+                return;
+            }
             block(blocks, pose, buffer, Blocks.SHROOMLIGHT, 0, 0, 0, 0.14F, 0.11F, 0.18F);
             float flap = Mth.sin(age * 2.2F) * 0.04F; // крылышки
             block(blocks, pose, buffer, Blocks.MAGMA_BLOCK, 0.11F, 0.08F + flap, 0, 0.09F, 0.02F, 0.1F);

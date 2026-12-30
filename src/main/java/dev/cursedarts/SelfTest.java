@@ -92,6 +92,9 @@ final class SelfTest {
         } else if (tick == 145) {
             check(level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "volcano appeared without a pause");
         } else if (tick == 200) {
+            check(level.getBlockState(base.offset(5, 0, 2)).is(ModContent.DOMAIN_LAVA.get())
+                    && level.getBlockState(base.offset(5, 0, 2)).getCollisionShape(level, base.offset(5, 0, 2)).isEmpty(),
+                    "lava pillar is solid or missing");
             check(level.getBlockState(base.offset(5, -1, 0)).getBlock() instanceof dev.cursedarts.core.DomainBarrierBlock
                     && !level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no volcano floor");
             check(level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_ROCK.get())
@@ -104,6 +107,16 @@ final class SelfTest {
             check(level.getBlockState(base.offset(0, 12, 0)).isAir(), "volcano ceiling stayed");
             check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log lost after volcano");
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty after volcano");
+            level.setBlockAndUpdate(base.offset(0, 4, 6), Blocks.STONE.defaultBlockState());
+            check(dev.cursedarts.core.EmberFireBlock.ignite(level, base.offset(0, 5, 6))
+                    && level.getBlockState(base.offset(0, 5, 6)).is(ModContent.EMBER_FIRE.get()), "weak fire was not placed");
+            var zombies = level.getEntitiesOfClass(Zombie.class, new AABB(base).inflate(6));
+            if (!zombies.isEmpty()) { // жерло отрабатывает залп с каплями
+                dev.cursedarts.entity.VolcanoEntity.spawn(level, zombies.get(0),
+                        net.minecraft.world.phys.Vec3.atBottomCenterOf(base.offset(2, 0, 2)), net.minecraft.core.Direction.UP);
+            }
+        } else if (tick == 320) {
+            check(!level.getBlockState(base.offset(0, 5, 6)).is(ModContent.EMBER_FIRE.get()), "weak fire did not burn out");
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;

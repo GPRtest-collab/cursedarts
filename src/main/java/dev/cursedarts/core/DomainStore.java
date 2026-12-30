@@ -38,6 +38,12 @@ public final class DomainStore extends SavedData {
 
     public boolean contains(BlockPos pos) { return hidden.containsKey(pos); }
 
+    /** Территория, поставившая блок в этой точке, или null. */
+    public UUID domainAt(BlockPos pos) {
+        Entry e = hidden.get(pos);
+        return e == null ? null : e.domain();
+    }
+
     public Set<UUID> domains() {
         Set<UUID> ids = new HashSet<>();
         for (Entry e : hidden.values()) ids.add(e.domain());

@@ -274,7 +274,8 @@ public class DomainEntity extends VisualEntity {
 
     private void setScenery(ServerLevel level, BlockPos pos, BlockState want) {
         if (protectedBlocks.contains(pos)) return;
-        boolean harmless = want.isAir() || want.is(ModContent.DOMAIN_FIRE.get()) || pos.getY() < getBlockY();
+        boolean harmless = want.isAir() || want.is(ModContent.DOMAIN_FIRE.get()) || want.is(ModContent.DOMAIN_LAVA.get())
+                || pos.getY() < getBlockY();
         if (!harmless && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) return; // никого не замуровываем
         DomainStore store = DomainStore.get(level);
         if (store.contains(pos)) level.setBlock(pos, want, 2 | 16);
