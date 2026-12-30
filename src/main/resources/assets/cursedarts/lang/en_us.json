@@ -128,5 +128,6 @@
   "message.cursedarts.touch_off": "Technique strikes: §coff",
   "message.cursedarts.need_meteor": "Meteor needs 50% in both arms and 120 CE",
   "message.cursedarts.meteor_cancelled": "The meteor did not form in time",
-  "message.cursedarts.volcano_no_place": "No surface for a volcano"
+  "message.cursedarts.volcano_no_place": "No surface for a volcano",
+  "screen.cursedarts.tooltips": "Tooltips"
 }

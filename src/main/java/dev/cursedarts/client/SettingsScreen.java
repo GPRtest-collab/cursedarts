@@ -9,17 +9,17 @@ import net.minecraft.network.chat.Component;
 /** Полноэкранное меню настроек мира. */
 final class SettingsScreen extends Screen {
     private final boolean[] values;
-    private static final String[] KEYS = {"mob_techniques", "ground_damage", "realistic_death", "anime_style", "realistic_unlock", "curse_names"};
+    private static final String[] KEYS = {"mob_techniques", "ground_damage", "realistic_death", "anime_style", "realistic_unlock", "curse_names", "tooltips"};
 
     SettingsScreen(Net.Settings s) {
         super(Component.translatable("screen.cursedarts.title"));
         values = new boolean[]{s.mobTechniques(), s.groundDamage(), s.realisticDeath(), s.animeStyle(),
-                s.realisticUnlock(), s.curseNames()};
+                s.realisticUnlock(), s.curseNames(), s.tooltips()};
     }
 
     @Override
     protected void init() {
-        int x = width / 2 - 130, y = height / 2 - 62;
+        int x = width / 2 - 130, y = height / 2 - 68;
         for (int i = 0; i < KEYS.length; i++) {
             int index = i;
             addRenderableWidget(Button.builder(label(index), button -> {
@@ -28,9 +28,9 @@ final class SettingsScreen extends Screen {
             }).bounds(x, y + i * 23, 260, 20).build());
         }
         addRenderableWidget(Button.builder(Component.translatable("screen.cursedarts.start"), button -> {
-            Net.toServer(new Net.Settings(values[0], values[1], values[2], values[3], values[4], values[5]));
+            Net.toServer(new Net.Settings(values[0], values[1], values[2], values[3], values[4], values[5], values[6]));
             onClose();
-        }).bounds(width / 2 - 75, y + 143, 150, 20).build());
+        }).bounds(width / 2 - 75, y + KEYS.length * 23 + 3, 150, 20).build());
     }
 
     private Component label(int i) {

@@ -25,7 +25,7 @@ public final class Touch {
         CEData data = CEData.of(p);
         boolean on = !data.flag("touch");
         data.setFlag("touch", on);
-        p.displayClientMessage(Component.translatable("message.cursedarts.touch_" + (on ? "on" : "off")), true);
+        Tips.show(p, "touch_" + (on ? "on" : "off"));
         Net.syncVisual(p);
     }
 
@@ -36,7 +36,7 @@ public final class Touch {
         data.setFlag("cutHit", false);
         if (type.isEmpty()) return 0;
         if (data.ce() < COST) {
-            attacker.displayClientMessage(Component.translatable("message.cursedarts.no_ce"), true);
+            Tips.show(attacker, "no_ce");
             return 0;
         }
         data.spend(COST);

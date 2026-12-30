@@ -14,6 +14,7 @@ public final class WorldSettings extends SavedData {
     public boolean animeStyle = false;
     public boolean realisticUnlock = false;
     public boolean curseNames = false;
+    public boolean tooltips = true;
 
     public static WorldSettings get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(WorldSettings::load, WorldSettings::new, "cursedarts_settings");
@@ -32,6 +33,7 @@ public final class WorldSettings extends SavedData {
         s.animeStyle = tag.getBoolean("animeStyle");
         s.realisticUnlock = tag.getBoolean("realisticUnlock");
         s.curseNames = tag.getBoolean("curseNames");
+        s.tooltips = !tag.contains("tooltips") || tag.getBoolean("tooltips");
         return s;
     }
 
@@ -44,6 +46,7 @@ public final class WorldSettings extends SavedData {
         tag.putBoolean("animeStyle", animeStyle);
         tag.putBoolean("realisticUnlock", realisticUnlock);
         tag.putBoolean("curseNames", curseNames);
+        tag.putBoolean("tooltips", tooltips);
         return tag;
     }
 }

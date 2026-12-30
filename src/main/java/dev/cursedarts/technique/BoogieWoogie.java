@@ -15,14 +15,12 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** Boogie Woogie: хлопок меняет местами носителей проклятой энергии. */
 public class BoogieWoogie implements Technique {
     private static final double RANGE = 32;
     private static final float ARM_COST = 15;
-    public static final String[] SLOTS = {"sel1", "sel2"};
 
     @Override
     public String id() { return "boogie_woogie"; }
@@ -63,7 +61,7 @@ public class BoogieWoogie implements Technique {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         if (ability == 1) {
-            select(player);
+            Selection.toggle(player, Selection.aim(player, BoogieWoogie::hasCursedEnergy), BoogieWoogie::hasCursedEnergy);
             return;
         }
         if (now < data.getLong("cooldown")) return;
@@ -108,51 +106,8 @@ public class BoogieWoogie implements Technique {
         return null;
     }
 
-    /** Выделенные цели, которые всё ещё в пределах техники. */
     private static List<LivingEntity> selected(ServerPlayer player) {
-        CEData data = CEData.of(player);
-        List<LivingEntity> list = new ArrayList<>();
-        for (String key : SLOTS) {
-            int id = data.getInt(key) - 1;
-            if (id < 0) continue;
-            if (player.level().getEntity(id) instanceof LivingEntity e && hasCursedEnergy(e) && e.distanceTo(player) <= RANGE) {
-                list.add(e);
-            } else {
-                data.setInt(key, 0);
-            }
-        }
-        return list;
-    }
-
-    private static void store(ServerPlayer player, List<LivingEntity> list) {
-        for (int i = 0; i < SLOTS.length; i++) {
-            CEData.of(player).setInt(SLOTS[i], i < list.size() ? list.get(i).getId() + 1 : 0);
-        }
-    }
-
-    private static void select(ServerPlayer player) {
-        List<LivingEntity> list = selected(player);
-        if (!(aim(player, -1) instanceof LivingEntity target)) { // смотрим мимо: снять выделение
-            store(player, List.of());
-            message(player, "select_cleared");
-            return;
-        }
-        if (!list.remove(target)) {
-            if (list.size() == SLOTS.length) list.remove(0);
-            list.add(target);
-            Effects.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.4F);
-        }
-        store(player, list);
-        player.displayClientMessage(Component.translatable("message.cursedarts.selected", list.size()), true);
-    }
-
-    /** Снимает выделение с тех, кто вышел из радиуса. Обводку рисует только клиент владельца. */
-    public static void prune(ServerPlayer player) {
-        if (!"boogie_woogie".equals(CEData.of(player).technique())) {
-            for (String key : SLOTS) CEData.of(player).setInt(key, 0);
-            return;
-        }
-        selected(player);
+        return Selection.get(player, BoogieWoogie::hasCursedEnergy);
     }
 
     @Override
@@ -226,6 +181,6 @@ public class BoogieWoogie implements Technique {
     }
 
     private static void message(ServerPlayer p, String key) {
-        p.displayClientMessage(Component.translatable("message.cursedarts." + key), true);
+        dev.cursedarts.core.Tips.show(p, key);
     }
 }

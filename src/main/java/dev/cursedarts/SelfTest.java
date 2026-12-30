@@ -89,7 +89,9 @@ final class SelfTest {
                 check(!found.isEmpty(), "volcano domain did not spawn");
                 if (!found.isEmpty()) domain = found.get(0);
             }
-        } else if (tick == 170) {
+        } else if (tick == 145) {
+            check(level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "volcano appeared without a pause");
+        } else if (tick == 200) {
             check(level.getBlockState(base.offset(5, -1, 0)).getBlock() instanceof dev.cursedarts.core.DomainBarrierBlock
                     && !level.getBlockState(base.offset(5, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no volcano floor");
             check(level.getBlockState(base.offset(0, 12, 0)).is(ModContent.DOMAIN_ROCK.get())
@@ -98,7 +100,7 @@ final class SelfTest {
             check(level.getBlockState(base.offset(13, -1, 0)).is(ModContent.DOMAIN_BARRIER.get()), "floor edge is not the shell");
             check(level.getBlockState(base.offset(5, -2, 0)).is(ModContent.DOMAIN_BARRIER.get()), "no shell under volcano floor");
             if (domain != null) domain.collapse();
-        } else if (tick == 180) {
+        } else if (tick == 210) {
             check(level.getBlockState(base.offset(0, 12, 0)).isAir(), "volcano ceiling stayed");
             check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log lost after volcano");
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty after volcano");

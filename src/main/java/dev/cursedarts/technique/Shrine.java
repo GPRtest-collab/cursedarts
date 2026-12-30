@@ -38,7 +38,7 @@ public class Shrine implements Technique {
     private static boolean pay(ServerPlayer p, BodyPart part, float charge, float ce) {
         CEData d = CEData.of(p);
         if (d.charge(part) < charge || d.ce() < ce) {
-            p.displayClientMessage(Component.translatable("message.cursedarts." + (d.ce() < ce ? "no_ce" : "need_arm")), true);
+            dev.cursedarts.core.Tips.show(p, (d.ce() < ce ? "no_ce" : "need_arm"));
             return false;
         }
         d.setCharge(part, d.charge(part) - charge);
@@ -75,7 +75,7 @@ public class Shrine implements Technique {
             }
             case 2 -> {
                 if (data.charge(BodyPart.RIGHT_ARM) < 50 || data.charge(BodyPart.LEFT_ARM) < 50 || data.ce() < 100) {
-                    player.displayClientMessage(Component.translatable("message.cursedarts.need_fuga"), true);
+                    dev.cursedarts.core.Tips.show(player, "need_fuga");
                     return;
                 }
                 // стрела натянута и ждёт, пока клавишу отпустят
@@ -93,7 +93,7 @@ public class Shrine implements Technique {
         if (hold != 2) return;
         CEData data = CEData.of(player);
         if (data.charge(BodyPart.RIGHT_ARM) < 50 || data.charge(BodyPart.LEFT_ARM) < 50 || data.ce() < 100) {
-            player.displayClientMessage(Component.translatable("message.cursedarts.need_fuga"), true);
+            dev.cursedarts.core.Tips.show(player, "need_fuga");
             return;
         }
         ServerLevel level = player.serverLevel();

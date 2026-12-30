@@ -99,20 +99,24 @@ public final class ClientEvents {
     /** Обводка выделенных целей включается только у нас: сервер и другие игроки о ней не знают. */
     private static void ownOutline(Minecraft mc) {
         if (mc.level == null) return;
-        int a = ClientHandler.data.sel1(), b = ClientHandler.data.sel2();
         for (var it = OUTLINED.iterator(); it.hasNext(); ) {
             int id = it.next();
-            if (id == a || id == b) continue;
+            if (selected(id)) continue;
             Entity e = mc.level.getEntity(id);
             if (e != null) glowBit(e, false);
             it.remove();
         }
-        for (int id : new int[]{a, b}) {
-            Entity e = id < 0 ? null : mc.level.getEntity(id);
+        for (int id : ClientHandler.data.selected()) {
+            Entity e = mc.level.getEntity(id);
             if (e == null || e.isCurrentlyGlowing()) continue;
             glowBit(e, true);
             OUTLINED.add(id);
         }
+    }
+
+    private static boolean selected(int id) {
+        for (int other : ClientHandler.data.selected()) if (other == id) return true;
+        return false;
     }
 
     private static void glowBit(Entity e, boolean on) {
@@ -269,8 +273,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void outline(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
         var data = ClientHandler.data;
-        int id = e.getEntity().getId();
-        if (id != data.sel1() && id != data.sel2()) return;
+        if (!selected(e.getEntity().getId())) return;
         int color = data.color();
         Minecraft.getInstance().renderBuffers().outlineBufferSource().setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255);
     }
@@ -309,11 +312,16 @@ public final class ClientEvents {
         }
     }
 
+    /** 0..1: насколько вулкан уже разгорелся (пока идёт интро, вокруг темно). */
+    private static float volcanoGlow;
+
     /** Тема закрытой территории, внутри которой стоит игрок, или -1. */
     private static int insideDomain(Minecraft mc) {
         if (mc.level == null || mc.player == null) return -1;
         for (var e : mc.level.entitiesForRendering()) {
             if (e instanceof DomainEntity d && !d.open() && d.tickCount > 20 && d.distanceTo(mc.player) < d.radius()) {
+                volcanoGlow = d.clashTheme() >= 0 ? 1
+                        : Math.max(0, Math.min(1, (d.tickCount - DomainEntity.BUILD_TICKS - 8) / 36F));
                 if (d.clashTheme() < 0) return d.theme();
                 var dir = net.minecraft.world.phys.Vec3.directionFromRotation(0, d.facing());
                 return mc.player.position().subtract(d.position()).dot(dir) > 0 ? d.clashTheme() : d.theme();
@@ -327,9 +335,9 @@ public final class ClientEvents {
         int theme = insideDomain(Minecraft.getInstance());
         if (theme < 0) return;
         float shade = theme == 1 ? 1 : 0; // сфера изнутри чисто белая или чисто чёрная
-        e.setRed(theme == 2 ? 0.22F : shade);
-        e.setGreen(theme == 2 ? 0.05F : shade);
-        e.setBlue(theme == 2 ? 0.01F : shade);
+        e.setRed(theme == 2 ? 0.22F * volcanoGlow : shade);
+        e.setGreen(theme == 2 ? 0.05F * volcanoGlow : shade);
+        e.setBlue(theme == 2 ? 0.01F * volcanoGlow : shade);
     }
 
     @SubscribeEvent

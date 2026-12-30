@@ -23,6 +23,8 @@ public class EmberEntity extends VisualEntity {
     private Entity stuckTo;
     private Vec3 offset = Vec3.ZERO;
     private boolean sticky;
+    private java.util.List<LivingEntity> marked = java.util.List.of(); // если не пусто, вредит только им
+    private LivingEntity quarry;
     private int fuse = -1;
 
     public EmberEntity(EntityType<? extends EmberEntity> type, Level level) { super(type, level); }
@@ -34,6 +36,23 @@ public class EmberEntity extends VisualEntity {
         e.sticky = sticky;
         e.setPos(from);
         level.addFreshEntity(e);
+    }
+
+    /** Жук, которому назначена помеченная цель. */
+    public static void send(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 velocity,
+                            java.util.List<LivingEntity> marked, int index) {
+        EmberEntity e = new EmberEntity(ModContent.EMBER.get(), level);
+        e.owner = owner;
+        e.velocity = velocity;
+        e.sticky = true;
+        e.marked = java.util.List.copyOf(marked);
+        e.quarry = marked.get(index);
+        e.setPos(from);
+        level.addFreshEntity(e);
+    }
+
+    private boolean harms(LivingEntity e) {
+        return e != owner && e.isAlive() && !e.isAlliedTo(owner) && (marked.isEmpty() || marked.contains(e));
     }
 
     @Override
@@ -52,20 +71,28 @@ public class EmberEntity extends VisualEntity {
             if (--fuse <= 0) pop(level);
             return;
         }
-        LivingEntity prey = sticky && tickCount > 2 ? nearestPrey(level, owner, position(), 8) : null;
-        if (prey != null) { // жук заметил цель и заворачивает к ней
-            Vec3 to = prey.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.75);
-            velocity = velocity.scale(0.65).add(to.scale(0.35));
+        if (quarry != null && !quarry.isAlive()) quarry = marked.stream().filter(LivingEntity::isAlive).findFirst().orElse(null);
+        if (quarry != null) { // помеченную цель преследуем и из-за спины
+            if (tickCount > 3) {
+                Vec3 to = quarry.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.8);
+                velocity = velocity.scale(0.55).add(to.scale(0.45));
+            }
+        } else {
+            LivingEntity prey = sticky && marked.isEmpty() && tickCount > 2 ? nearestPrey(level, owner, position(), 8) : null;
+            if (prey != null) { // жук заметил цель и заворачивает к ней
+                Vec3 to = prey.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.75);
+                velocity = velocity.scale(0.65).add(to.scale(0.35));
+            }
+            velocity = sticky // жуки мечутся, плевки жерл летят дугой
+                    ? velocity.add((random.nextFloat() - 0.5) * 0.08, (random.nextFloat() - 0.5) * 0.06, (random.nextFloat() - 0.5) * 0.08)
+                    : velocity.add(0, -0.03, 0);
         }
-        velocity = sticky // жуки мечутся, плевки жерл летят дугой
-                ? velocity.add((random.nextFloat() - 0.5) * 0.08, (random.nextFloat() - 0.5) * 0.06, (random.nextFloat() - 0.5) * 0.08)
-                : velocity.add(0, -0.03, 0);
         Vec3 from = position();
         Vec3 to = from.add(velocity);
         HitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         Vec3 end = wall.getType() == HitResult.Type.MISS ? to : wall.getLocation();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().expandTowards(velocity).inflate(0.2),
-                e -> e != owner && e.isAlive() && !e.isAlliedTo(owner))) {
+                this::harms)) {
             var hit = e.getBoundingBox().inflate(0.2).clip(from, end);
             if (hit.isEmpty() && !e.getBoundingBox().inflate(0.2).contains(from)) continue;
             stuckTo = e;
@@ -81,7 +108,7 @@ public class EmberEntity extends VisualEntity {
             return;
         }
         setPos(to);
-        if (tickCount > 40) pop(level);
+        if (tickCount > (marked.isEmpty() ? 40 : 90)) pop(level);
     }
 
     /** Ближайший видимый враг: для игрока монстры и другие игроки, для моба его цель и игроки. */
@@ -108,7 +135,7 @@ public class EmberEntity extends VisualEntity {
 
     private void pop(ServerLevel level) {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.6),
-                e -> e != owner && e.isAlive() && !e.isAlliedTo(owner))) {
+                this::harms)) {
             e.invulnerableTime = 0;
             e.hurt(owner.damageSources().mobProjectile(this, owner), sticky ? 4 : 5);
             e.setSecondsOnFire(3);

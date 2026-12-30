@@ -128,5 +128,6 @@
   "message.cursedarts.touch_off": "Удары техникой: §cвыключены",
   "message.cursedarts.need_meteor": "Для Meteor нужно 50% в обеих руках и 120 CE",
   "message.cursedarts.meteor_cancelled": "Метеор не успел сформироваться",
-  "message.cursedarts.volcano_no_place": "Жерлу не на чем открыться"
+  "message.cursedarts.volcano_no_place": "Жерлу не на чем открыться",
+  "screen.cursedarts.tooltips": "Tooltips (подсказки)"
 }

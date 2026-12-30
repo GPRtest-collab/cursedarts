@@ -113,6 +113,6 @@ public final class Domains {
     }
 
     private static void message(ServerPlayer p, String key) {
-        p.displayClientMessage(Component.translatable("message.cursedarts." + key), true);
+        dev.cursedarts.core.Tips.show(p, key);
     }
 }

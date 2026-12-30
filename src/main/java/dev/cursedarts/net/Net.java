@@ -25,19 +25,19 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "9", "9"::equals, "9"::equals);
+            CursedArts.id("main"), () -> "10", "10"::equals, "10"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
     public record Sync(float ce, float maxCe, float right, float left, float legs, String technique, int ability,
-                       boolean curse, int color, int jackpot, int sel1, int sel2) {}
+                       boolean curse, int color, int jackpot, int[] selected) {}
     public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, int pose, int lost, boolean rct, int flags,
                          int cast, double circleX, double circleY, double circleZ) {}
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
     /** open=true: сервер просит открыть меню; от клиента: сохранить. */
     public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle,
-                           boolean realisticUnlock, boolean curseNames) {}
+                           boolean realisticUnlock, boolean curseNames, boolean tooltips) {}
 
     public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10, SIMPLE = 11, SIMPLE_RELEASE = 12;
 
@@ -53,9 +53,9 @@ public final class Net {
         CHANNEL.registerMessage(2, Sync.class,
                 (m, b) -> { b.writeFloat(m.ce()); b.writeFloat(m.maxCe()); b.writeFloat(m.right());
                     b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeUtf(m.technique()); b.writeVarInt(m.ability());
-                    b.writeBoolean(m.curse()); b.writeInt(m.color()); b.writeVarInt(m.jackpot()); b.writeInt(m.sel1()); b.writeInt(m.sel2()); },
+                    b.writeBoolean(m.curse()); b.writeInt(m.color()); b.writeVarInt(m.jackpot()); b.writeVarIntArray(m.selected()); },
                 b -> new Sync(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf(),
-                        b.readVarInt(), b.readBoolean(), b.readInt(), b.readVarInt(), b.readInt(), b.readInt()),
+                        b.readVarInt(), b.readBoolean(), b.readInt(), b.readVarInt(), b.readVarIntArray()),
                 (m, c) -> client(c, () -> ClientHandler.sync(m)), toClient);
         CHANNEL.registerMessage(3, Visual.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); b.writeFloat(m.right());
@@ -74,8 +74,9 @@ public final class Net {
                 (m, c) -> client(c, () -> ClientHandler.shake(m)), toClient);
         CHANNEL.registerMessage(6, Settings.class,
                 (m, b) -> { b.writeBoolean(m.mobTechniques()); b.writeBoolean(m.groundDamage()); b.writeBoolean(m.realisticDeath()); b.writeBoolean(m.animeStyle());
-                    b.writeBoolean(m.realisticUnlock()); b.writeBoolean(m.curseNames()); },
-                b -> new Settings(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean()), Net::onSettings);
+                    b.writeBoolean(m.realisticUnlock()); b.writeBoolean(m.curseNames()); b.writeBoolean(m.tooltips()); },
+                b -> new Settings(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(),
+                        b.readBoolean()), Net::onSettings);
     }
 
     private static void client(Supplier<NetworkEvent.Context> ctx, Runnable task) {
@@ -99,6 +100,7 @@ public final class Net {
             s.animeStyle = m.animeStyle();
             s.realisticUnlock = m.realisticUnlock();
             s.curseNames = m.curseNames();
+            s.tooltips = m.tooltips();
             s.setDirty();
             p.server.getPlayerList().getPlayers().forEach(Progression::update);
             p.sendSystemMessage(Component.translatable("message.cursedarts.settings_saved"));
@@ -143,7 +145,7 @@ public final class Net {
                 }
                 case CYCLE -> {
                     if (t == null || data.getInt("hold") != 0) return;
-                    int next = (data.getInt("ability") + 1) % t.abilities().size();
+                    int next = Math.floorMod(data.getInt("ability") + (m.sneaking() ? -1 : 1), t.abilities().size());
                     data.setInt("ability", next);
                     p.displayClientMessage(Component.translatable("ability.cursedarts." + t.abilities().get(next)), true);
                 }
@@ -174,7 +176,7 @@ public final class Net {
     public static void openSettings(ServerPlayer p) {
         WorldSettings s = WorldSettings.get(p.server);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Settings(s.mobTechniques, s.groundDamage, s.realisticDeath, s.animeStyle,
-                s.realisticUnlock, s.curseNames));
+                s.realisticUnlock, s.curseNames, s.tooltips));
     }
 
     public static void sync(ServerPlayer p) {
@@ -182,7 +184,7 @@ public final class Net {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Sync(d.ce(), d.maxCe(),
                 d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS), d.technique(),
                 d.getInt("ability"), d.curse(), d.color(), Jackpot.left(p),
-                d.getInt("sel1") - 1, d.getInt("sel2") - 1));
+                Selection.ids(p)));
     }
 
     public static void syncVisual(LivingEntity e) {

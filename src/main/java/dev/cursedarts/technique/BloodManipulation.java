@@ -35,7 +35,7 @@ public class BloodManipulation implements Technique {
     }
 
     private static void say(ServerPlayer p, String key) {
-        p.displayClientMessage(Component.translatable("message.cursedarts." + key), true);
+        dev.cursedarts.core.Tips.show(p, key);
     }
 
     private static boolean pay(ServerPlayer p, float ce) {

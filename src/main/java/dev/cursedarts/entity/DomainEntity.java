@@ -49,7 +49,8 @@ public class DomainEntity extends VisualEntity {
     private final Set<BlockPos> placed = new LinkedHashSet<>();
     private final Set<BlockPos> protectedBlocks = new HashSet<>();
     private int perTick;
-    private Map<BlockPos, BlockState> scenery; // пещера вулкана, строится после того как купол сомкнулся
+    private Map<BlockPos, VolcanoInterior.Step> scenery; // пещера вулкана, строится после того как купол сомкнулся
+    private boolean introDone;
 
     // столкновение территорий
     public static final int CLASH_TICKS = 100;
@@ -246,6 +247,11 @@ public class DomainEntity extends VisualEntity {
         return theme();
     }
 
+    /** Тиков с момента смыкания купола; после интро и в столкновении всё считается уже выросшим. */
+    private int sceneryAge() {
+        return introDone || inClash() ? Integer.MAX_VALUE / 2 : tickCount - BUILD_TICKS;
+    }
+
     /** Ставит декорации там, где сейчас территория вулкана, и убирает там, где её больше нет. */
     private void decorate(ServerLevel level) {
         if (open() || tickCount < BUILD_TICKS) return;
@@ -253,22 +259,84 @@ public class DomainEntity extends VisualEntity {
             if (theme() != 2 && clashTheme() != 2) return;
             scenery = VolcanoInterior.plan(blockPosition(), radius());
         }
-        DomainStore store = DomainStore.get(level);
-        scenery.forEach((pos, state) -> {
-            if (protectedBlocks.contains(pos)) return;
-            BlockState want;
+        int t = sceneryAge();
+        scenery.forEach((pos, step) -> {
             if (themeAt(pos) == 2) {
-                if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty() && pos.getY() >= getBlockY()
-                        && !state.is(ModContent.DOMAIN_FIRE.get())) return; // никого не замуровываем
-                want = state;
-            } else if (level.getBlockState(pos).is(state.getBlock())) {
-                want = placed.contains(pos) ? barrierFor(pos).defaultBlockState() : Blocks.AIR.defaultBlockState();
+                BlockState want = step.stateAt(t);
+                if (want != null) setScenery(level, pos, want);
             } else {
-                return;
+                BlockState now = level.getBlockState(pos);
+                if (!now.is(step.state().getBlock()) && !now.is(step.early().getBlock())) return;
+                setScenery(level, pos, placed.contains(pos) ? barrierFor(pos).defaultBlockState() : Blocks.AIR.defaultBlockState());
             }
-            if (store.contains(pos)) level.setBlock(pos, want, 2 | 16);
-            else store.replace(level, getUUID(), pos, want);
         });
+    }
+
+    private void setScenery(ServerLevel level, BlockPos pos, BlockState want) {
+        if (protectedBlocks.contains(pos)) return;
+        boolean harmless = want.isAir() || want.is(ModContent.DOMAIN_FIRE.get()) || pos.getY() < getBlockY();
+        if (!harmless && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) return; // никого не замуровываем
+        DomainStore store = DomainStore.get(level);
+        if (store.contains(pos)) level.setBlock(pos, want, 2 | 16);
+        else store.replace(level, getUUID(), pos, want);
+    }
+
+    /**
+     * Раскрытие вулкана по фазам: темнота, волна пола с трещинами, всплески лавы, подъём колонн и стен.
+     * При столкновении территорий интро пропускается, чтобы половины сразу были видны.
+     */
+    private void intro(ServerLevel level) {
+        if (inClash() || theme() != 2) {
+            decorate(level);
+            introDone = true;
+            return;
+        }
+        if (scenery == null) scenery = VolcanoInterior.plan(blockPosition(), radius());
+        int t = tickCount - BUILD_TICKS;
+        List<BlockPos> cracks = new ArrayList<>();
+        scenery.forEach((pos, step) -> {
+            BlockState want = step.stateAt(t);
+            if (want == null) return;
+            boolean crack = pos.getY() < getBlockY() && step.state().is(ModContent.DOMAIN_MAGMA.get());
+            if (crack) cracks.add(pos);
+            if (want == step.stateAt(t - 1)) return;
+            setScenery(level, pos, want);
+            Vec3 top = Vec3.atBottomCenterOf(pos).add(0, 1.05, 0);
+            if (crack && random.nextInt(3) == 0) {
+                if (want.is(ModContent.DOMAIN_MAGMA.get())) {
+                    Effects.burst(level, ParticleTypes.SMALL_FLAME, top, 4, 0.3, 0.02);
+                    Effects.burst(level, ParticleTypes.LAVA, top, 1, 0.1, 0);
+                } else {
+                    Effects.burst(level, ParticleTypes.SMOKE, top, 4, 0.3, 0.01);
+                }
+            } else if (!crack && pos.getY() >= getBlockY() && random.nextInt(14) == 0) {
+                Effects.burst(level, new BlockParticleOption(ParticleTypes.BLOCK, want), Vec3.atCenterOf(pos), 6, 0.4, 0.05);
+            }
+        });
+        // всплески лавы из трещин: только частицы, ничего твёрдого в воздухе не остаётся
+        if (t >= VolcanoInterior.BURSTS && t < VolcanoInterior.BURSTS_END && t % 2 == 0 && !cracks.isEmpty()) {
+            BlockState stone = ModContent.DOMAIN_STONE.get().defaultBlockState();
+            for (int i = 0; i < 3; i++) {
+                Vec3 top = Vec3.atBottomCenterOf(cracks.get(random.nextInt(cracks.size()))).add(0, 1.1, 0);
+                for (int h = 0; h < 6; h++) Effects.burst(level, ParticleTypes.FLAME, top.add(0, h * 0.45, 0), 5, 0.12, 0.03);
+                Effects.burst(level, ParticleTypes.LAVA, top, 8, 0.2, 0);
+                Effects.burst(level, new BlockParticleOption(ParticleTypes.BLOCK, stone), top, 10, 0.3, 0.2);
+                level.playSound(null, top.x, top.y, top.z, SoundEvents.FIRECHARGE_USE, getSoundSource(), 1.2F, 0.6F);
+            }
+        }
+        if (t == VolcanoInterior.PAUSE) introSound(level, SoundEvents.GENERIC_EXPLODE, 0.5F);
+        if (t >= VolcanoInterior.PILLARS && t < VolcanoInterior.FIRES && t % 4 == 2) introSound(level, SoundEvents.STONE_PLACE, 0.5F);
+        if (t == VolcanoInterior.FIRES) introSound(level, SoundEvents.BLAZE_SHOOT, 0.5F);
+        if (t >= VolcanoInterior.INTRO + VolcanoInterior.IGNITE) introDone = true;
+    }
+
+    private void introSound(ServerLevel level, net.minecraft.sounds.SoundEvent sound, float pitch) {
+        level.playSound(null, getX(), getY(), getZ(), sound, getSoundSource(), 3.0F, pitch);
+    }
+
+    /** Идёт ли ещё тёмная часть интро, когда зал не должен извергаться. */
+    public boolean stillDark() {
+        return !introDone && !inClash() && tickCount < BUILD_TICKS + VolcanoInterior.BURSTS;
     }
 
     /** Блок купола в этой точке: у каждой половины свой цвет. */
@@ -438,10 +506,8 @@ public class DomainEntity extends VisualEntity {
             return;
         }
         build(level);
-        if (!open() && tickCount == BUILD_TICKS) {
-            clearInside(level);
-            decorate(level);
-        }
+        if (!open() && tickCount == BUILD_TICKS) clearInside(level);
+        if (!open() && tickCount >= BUILD_TICKS && !introDone) intro(level);
         if (inClash()) {
             tickClash(level, master);
             if (isRemoved()) return;

@@ -29,13 +29,13 @@ public class DisasterFlames implements Technique {
     public String id() { return "disaster_flames"; }
 
     @Override
-    public List<String> abilities() { return List.of("ember_insects", "volcano", "meteor", "heat_touch"); }
+    public List<String> abilities() { return List.of("select", "ember_insects", "volcano", "meteor", "heat_touch"); }
 
     @Override
     public Domain domain() { return DOMAIN; }
 
     private static void say(ServerPlayer p, String key) {
-        p.displayClientMessage(Component.translatable("message.cursedarts." + key), true);
+        dev.cursedarts.core.Tips.show(p, key);
     }
 
     @Override
@@ -43,18 +43,23 @@ public class DisasterFlames implements Technique {
         CEData data = CEData.of(player);
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
-        if (ability == 3) { Touch.toggle(player); return; }
-        if (now < data.getLong("cd_" + ability)) return;
+        if (ability == 0) { // пометить цели для жуков
+            Selection.toggle(player, Selection.aim(player, e -> true), e -> true);
+            return;
+        }
+        int move = ability - 1; // 0 жуки, 1 жерло, 2 метеор, 3 жар
+        if (move == 3) { Touch.toggle(player); return; }
+        if (now < data.getLong("cd_" + move)) return;
         if (Limbs.armless(player)) { say(player, "need_arm"); return; }
 
-        switch (ability) {
+        switch (move) {
             case 0 -> {
                 BodyPart part = data.charge(BodyPart.RIGHT_ARM) >= data.charge(BodyPart.LEFT_ARM) ? BodyPart.RIGHT_ARM : BodyPart.LEFT_ARM;
                 if (data.ce() < 12) { say(player, "no_ce"); return; }
                 if (data.charge(part) < 10) { say(player, "need_arm"); return; }
                 data.spend(12);
                 data.setCharge(part, data.charge(part) - 10);
-                insects(level, player, player.getLookAngle());
+                insects(level, player, player.getLookAngle(), Selection.get(player, e -> true));
                 Net.animate(player, "throw");
                 data.setLong("cd_0", now + 30);
             }
@@ -118,12 +123,14 @@ public class DisasterFlames implements Technique {
         }
     }
 
-    private static void insects(ServerLevel level, LivingEntity user, Vec3 look) {
+    /** Если цели помечены, пятеро жуков делятся между ними по очереди и не трогают остальных. */
+    private static void insects(ServerLevel level, LivingEntity user, Vec3 look, List<LivingEntity> marked) {
         Vec3 from = user.getEyePosition().add(look.normalize().scale(0.7)).add(0, -0.3, 0);
         for (int i = 0; i < 5; i++) {
             var r = user.getRandom();
             Vec3 v = look.normalize().scale(0.75).add((r.nextFloat() - 0.5) * 0.3, (r.nextFloat() - 0.5) * 0.2, (r.nextFloat() - 0.5) * 0.3);
-            EmberEntity.spawn(level, user, from, v, true);
+            if (marked.isEmpty()) EmberEntity.spawn(level, user, from, v, true);
+            else EmberEntity.send(level, user, from, v, marked, i % marked.size());
         }
         Effects.sound(user, SoundEvents.BEE_LOOP_AGGRESSIVE, 1.0F, 1.6F);
     }
@@ -132,7 +139,7 @@ public class DisasterFlames implements Technique {
     public void useByMob(Mob mob, LivingEntity target) {
         ServerLevel level = (ServerLevel) mob.level();
         if (mob.getRandom().nextFloat() < 0.65F) {
-            insects(level, mob, target.getBoundingBox().getCenter().subtract(mob.getEyePosition()));
+            insects(level, mob, target.getBoundingBox().getCenter().subtract(mob.getEyePosition()), List.of());
         } else {
             VolcanoEntity.spawn(level, mob, target.position().add(1.5, 0.02, 0), net.minecraft.core.Direction.UP);
         }

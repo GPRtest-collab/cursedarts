@@ -87,7 +87,7 @@ public final class ServerEvents {
         SimpleDomain.tick(player);
         if (player.isOnFire() && "disaster_flames".equals(data.technique())) player.clearFire();
         dev.cursedarts.technique.BloodManipulation.tick(player);
-        if (now % 5 == 0) dev.cursedarts.technique.BoogieWoogie.prune(player);
+        if (now % 5 == 0) Selection.prune(player);
         if (now % 2 == 0) {
             Net.sync(player);
             Net.syncVisual(player);
@@ -227,7 +227,7 @@ public final class ServerEvents {
         CEData.of(p).setLong("sliceAt", 0);
         SimpleDomain.reset(p);
         CEData.of(p).setFlag("rctHeld", false);
-        for (String slot : dev.cursedarts.technique.BoogieWoogie.SLOTS) CEData.of(p).setInt(slot, 0);
+        Selection.clear(p);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);
     }
 

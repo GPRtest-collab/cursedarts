@@ -26,14 +26,16 @@ public class IronMountainDomain extends Domain {
     @Override
     public void sureHit(ServerLevel level, DomainEntity domain, LivingEntity owner, List<LivingEntity> targets) {
         owner.clearFire();
-        // извержения по залу
-        for (int i = 0; i < 4; i++) {
-            Vec3 at = domain.position().add(level.random.nextGaussian() * 4.5, 0.1, level.random.nextGaussian() * 4.5);
-            Effects.burst(level, ParticleTypes.LAVA, at, 6, 0.3, 0);
-            Effects.burst(level, ParticleTypes.FLAME, at.add(0, 0.6, 0), 12, 0.15, 0.08);
+        if (!domain.stillDark()) {
+            // извержения по залу
+            for (int i = 0; i < 4; i++) {
+                Vec3 at = domain.position().add(level.random.nextGaussian() * 4.5, 0.1, level.random.nextGaussian() * 4.5);
+                Effects.burst(level, ParticleTypes.LAVA, at, 6, 0.3, 0);
+                Effects.burst(level, ParticleTypes.FLAME, at.add(0, 0.6, 0), 12, 0.15, 0.08);
+            }
+            Effects.burst(level, ParticleTypes.ASH, domain.position().add(0, 4, 0), 80, domain.radius() * 0.4, 0.02);
+            level.playSound(null, domain.getX(), domain.getY(), domain.getZ(), SoundEvents.LAVA_POP, domain.getSoundSource(), 3.0F, 0.6F);
         }
-        Effects.burst(level, ParticleTypes.ASH, domain.position().add(0, 4, 0), 80, domain.radius() * 0.4, 0.02);
-        level.playSound(null, domain.getX(), domain.getY(), domain.getZ(), SoundEvents.LAVA_POP, domain.getSoundSource(), 3.0F, 0.6F);
         for (LivingEntity target : targets) {
             if (target instanceof ServerPlayer p) Awakening.domainHit(p);
             if (SimpleDomain.block(target)) continue;

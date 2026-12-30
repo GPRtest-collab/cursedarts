@@ -129,9 +129,9 @@ public final class Limbs {
 
     public static void hold(ServerPlayer p, boolean on) {
         CEData.of(p).setFlag("rctHeld", on);
-        if (on && !learned(p)) p.displayClientMessage(Component.translatable("message.cursedarts.rct_unknown"), true);
+        if (on && !learned(p)) Tips.show(p, "rct_unknown");
         else if (on && mask(p) == 0 && p.getHealth() >= p.getMaxHealth()) {
-            p.displayClientMessage(Component.translatable("message.cursedarts.rct_healthy"), true);
+            Tips.show(p, "rct_healthy");
         }
     }
 

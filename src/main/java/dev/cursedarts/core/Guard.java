@@ -105,7 +105,7 @@ public final class Guard {
         data.setLong("ceLockUntil", now + 10);    // CE недоступна полсекунды
         Effects.sound(victim, SoundEvents.SHIELD_BREAK, 1.2F, 0.8F);
         if (victim instanceof ServerPlayer p) {
-            p.displayClientMessage(Component.translatable("message.cursedarts.guard_broken"), true);
+            Tips.show(p, "guard_broken");
             Net.shake(p, 0.8F, 10);
             Net.syncVisual(p);
         }
