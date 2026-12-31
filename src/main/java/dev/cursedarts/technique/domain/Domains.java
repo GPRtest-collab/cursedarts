@@ -51,7 +51,7 @@ public final class Domains {
     /** Чужая территория, с которой пересечётся новая. */
     private static DomainEntity rival(LivingEntity caster, Domain domain) {
         for (DomainEntity other : caster.level().getEntitiesOfClass(DomainEntity.class,
-                new AABB(caster.position(), caster.position()).inflate(64)) // чужой купол может быть заметно больше своего) {
+                new AABB(caster.position(), caster.position()).inflate(64))) { // чужой купол может быть заметно больше своего
             if (!other.isOwner(caster) && other.distanceTo(caster) <= domain.radius() + other.radius()) return other;
         }
         return null;
