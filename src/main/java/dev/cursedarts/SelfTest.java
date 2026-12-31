@@ -162,7 +162,7 @@ final class SelfTest {
                 check(!found.isEmpty(), "second sea domain did not spawn");
                 if (!found.isEmpty()) domain = found.get(0);
             }
-        } else if (tick == 530) {
+        } else if (tick == 494) { // соперник вступает, пока море только начинает раскрываться
             Zombie rival = EntityType.ZOMBIE.spawn(level, base.offset(0, 0, -3), MobSpawnType.COMMAND);
             check(rival != null && domain != null, "no rival for clash");
             if (rival != null && domain != null) {
@@ -179,6 +179,7 @@ final class SelfTest {
                 }
             }
         } else if (tick == 720) {
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(32)).forEach(ItemEntity::discard);
             for (DomainEntity d : level.getEntitiesOfClass(DomainEntity.class, new AABB(base).inflate(64))) d.collapse();
         } else if (tick == 740) {
             for (BlockPos pos : BlockPos.betweenClosed(base.offset(-23, -3, -23), base.offset(23, 22, 23))) {
@@ -189,6 +190,8 @@ final class SelfTest {
                 }
             }
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty after clash");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(32));
+            check(drops.isEmpty(), "terrain was duplicated as items: " + drops.stream().map(d -> d.getItem().toString()).limit(5).toList());
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;

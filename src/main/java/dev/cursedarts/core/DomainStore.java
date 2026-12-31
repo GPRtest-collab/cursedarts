@@ -86,7 +86,8 @@ public final class DomainStore extends SavedData {
             BlockPos pos = e.getKey();
             BlockState now = level.getBlockState(pos);
             // то, что поставили внутри территории, выпадает предметом
-            if (!now.isAir() && !(now.getBlock() instanceof DomainBarrierBlock) && now.getFluidState().isEmpty()) {
+            // то, что и так стоит на месте, не выбрасываем: иначе получится копия
+            if (!now.isAir() && now != e.getValue().state() && !(now.getBlock() instanceof DomainBarrierBlock) && now.getFluidState().isEmpty()) {
                 Block.dropResources(now, level, pos);
                 if (level.getBlockEntity(pos) instanceof Container container) Containers.dropContents(level, pos, container);
                 level.removeBlockEntity(pos);

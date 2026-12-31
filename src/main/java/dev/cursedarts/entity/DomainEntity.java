@@ -368,8 +368,11 @@ public class DomainEntity extends VisualEntity {
             beach = SeaInterior.plan(blockPosition(), radius(), yaw);
             if (opening) { // сначала запоминаем всё, что затронем, и только потом льём воду
                 DomainStore store = DomainStore.get(level);
+                BlockState hidden = ModContent.DOMAIN_BARRIER.get().defaultBlockState();
                 beach.keySet().forEach(pos -> {
-                    if (!protectedBlocks.contains(pos) && !store.contains(pos)) store.replace(level, getUUID(), pos, level.getBlockState(pos));
+                    if (protectedBlocks.contains(pos) || store.contains(pos)) return;
+                    // настоящую породу под полом прячем сразу: оставшись на месте, она при возврате выпала бы дублем
+                    store.replace(level, getUUID(), pos, pos.getY() < getBlockY() ? hidden : level.getBlockState(pos));
                 });
                 seaAge = 0;
             } else {
