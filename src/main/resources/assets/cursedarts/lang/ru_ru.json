@@ -130,6 +130,7 @@
   "message.cursedarts.meteor_cancelled": "Метеор не успел сформироваться",
   "message.cursedarts.volcano_no_place": "Жерлу не на чем открыться",
   "screen.cursedarts.tooltips": "Tooltips (подсказки)",
+  "message.cursedarts.volcano_occupied": "Здесь уже есть жерло",
   "technique.cursedarts.disaster_tides": "Disaster Tides",
   "domain.cursedarts.disaster_tides": "Horizon of the Captivating Skandha",
   "ability.cursedarts.surge": "Pressurized Surge",

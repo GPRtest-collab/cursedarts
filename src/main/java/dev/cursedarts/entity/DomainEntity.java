@@ -443,8 +443,8 @@ public class DomainEntity extends VisualEntity {
     private void surface(ServerLevel level) {
         float r = radius() + 1;
         for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
-                new AABB(position(), position()).inflate(r, 11, r), e -> e instanceof LivingEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
-            if (e.getY() < getY() && e.getY() > getY() - 11) e.teleportTo(e.getX(), getY(), e.getZ());
+                new AABB(position(), position()).inflate(r, 12, r), e -> e instanceof LivingEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
+            if (e.getY() < getY() && e.getY() > getY() - 12) e.teleportTo(e.getX(), getY(), e.getZ());
         }
     }
 

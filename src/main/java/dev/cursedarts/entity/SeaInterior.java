@@ -31,6 +31,7 @@ final class SeaInterior {
         Map<BlockPos, BlockState> water = new LinkedHashMap<>();
         BlockState sand = ModContent.SEA_SAND.get().defaultBlockState();
         BlockState deep = ModContent.SEA_DEEP.get().defaultBlockState();
+        BlockState skin = ModContent.DOMAIN_BARRIER.get().defaultBlockState(); // снаружи купол весь чёрный
         Vec3 sea = seaward(yaw);
         Vec3 f = Vec3.directionFromRotation(0, yaw);
         Vec3 right = new Vec3(-f.z, 0, f.x);
@@ -39,7 +40,12 @@ final class SeaInterior {
             for (int dz = -r; dz <= r; dz++) {
                 double flat = Math.sqrt(dx * dx + dz * dz);
                 if (flat >= radius + 0.7) continue;
-                if (flat >= radius - 0.5) { // стенка чаши
+                plan.put(base.offset(dx, BOTTOM - 1, dz), skin);
+                if (flat >= radius - 0.5) { // внешняя скорлупа под полом
+                    for (int dy = BOTTOM; dy <= -1; dy++) plan.put(base.offset(dx, dy, dz), skin);
+                    continue;
+                }
+                if (flat >= radius - 1.5) { // синяя стенка чаши изнутри
                     for (int dy = BOTTOM; dy <= -1; dy++) plan.put(base.offset(dx, dy, dz), deep);
                     continue;
                 }

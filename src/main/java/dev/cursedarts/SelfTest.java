@@ -140,7 +140,9 @@ final class SelfTest {
             var sky = level.getBlockState(base.offset(0, 20, 0));
             check(sky.is(ModContent.SEA_SKY.get()) || sky.is(ModContent.SEA_CLOUD.get()), "no sky");
             check(level.getBlockState(base.offset(-4, -1, -4)).is(ModContent.SEA_SAND.get()), "no beach");
-            check(level.getBlockState(base.offset(21, -3, 0)).is(ModContent.SEA_DEEP.get()), "sea has no wall");
+            check(level.getBlockState(base.offset(20, -3, 0)).is(ModContent.SEA_DEEP.get()), "sea has no wall");
+            check(level.getBlockState(base.offset(21, -1, 0)).is(ModContent.DOMAIN_BARRIER.get())
+                    && level.getBlockState(base.offset(21, -3, 0)).is(ModContent.DOMAIN_BARRIER.get()), "sea shell is not black outside");
             check(!level.getBlockState(base.offset(23, -1, 0)).is(Blocks.WATER), "sea leaked");
             if (domain != null) domain.collapse();
         } else if (tick == 440) {

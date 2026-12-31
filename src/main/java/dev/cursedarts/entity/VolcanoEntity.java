@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Жерло на полу или стене: выпускает струю огня в ближайшего врага и разбрасывает капли лавы. */
+/** Жерло на полу или стене: выпускает струю огня прямо перед собой и разбрасывает капли лавы. */
 public class VolcanoEntity extends VisualEntity {
     private static final EntityDataAccessor<Direction> FACE = SynchedEntityData.defineId(VolcanoEntity.class, EntityDataSerializers.DIRECTION);
     /** Направление и длина струи; нулевой вектор, пока жерло молчит. */
@@ -57,6 +57,12 @@ public class VolcanoEntity extends VisualEntity {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BASALT.defaultBlockState()), at.x, at.y, at.z, 30, 0.35, 0.35, 0.35, 0.1);
         level.playSound(null, at.x, at.y, at.z, ground.getSoundType().getBreakSound(), getSoundSource(), 2.0F, 0.8F);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.BASALT_BREAK, getSoundSource(), 2.0F, 0.7F);
+    }
+
+    /** Два жерла в одном месте не открываются. */
+    public static boolean occupied(ServerLevel level, Vec3 at) {
+        return !level.getEntitiesOfClass(VolcanoEntity.class, new AABB(at, at).inflate(2),
+                v -> !v.isRemoved() && v.position().distanceTo(at) < 1.6).isEmpty();
     }
 
     public void crumble() {
@@ -92,12 +98,10 @@ public class VolcanoEntity extends VisualEntity {
     }
 
     private void blast(ServerLevel level, Vec3 mouth, Vec3 normal, int phase) {
-        if (phase == 0) { // выбрать цель на весь залп
-            LivingEntity prey = EmberEntity.nearestPrey(level, owner, mouth, RANGE);
-            aim = prey != null ? prey.getBoundingBox().getCenter().subtract(mouth).normalize()
-                    : normal.add(random.nextGaussian() * 0.25, 0.2, random.nextGaussian() * 0.25).normalize();
+        if (phase == 0) { // струя бьёт строго прямо из жерла, без наведения
+            aim = normal;
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, getSoundSource(), 2.0F, 0.6F);
-        } // направление не меняется до конца залпа
+        }
         if (aim == null) return;
         BlockHitResult hit = level.clip(new ClipContext(mouth, mouth.add(aim.scale(RANGE)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));

@@ -93,14 +93,24 @@ public class DisasterFlames implements Technique {
                 say(player, "volcano_no_place");
                 return;
             }
+            var face = hit.getDirection();
+            var ground = hit.getBlockPos();
+            var front = level.getBlockState(ground.relative(face));
+            // трава, цветы и прочее без коллизии не опора и не должны торчать из жерла
+            if (level.getBlockState(ground).getCollisionShape(level, ground).isEmpty()
+                    || !front.isAir() && front.getCollisionShape(level, ground.relative(face)).isEmpty()) {
+                say(player, "volcano_no_place");
+                return;
+            }
+            Vec3 at = hit.getLocation().add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.02));
+            if (VolcanoEntity.occupied(level, at)) { say(player, "volcano_occupied"); return; }
             if (data.ce() < 35) { say(player, "no_ce"); return; }
             data.spend(35);
             List<VolcanoEntity> mine = level.getEntitiesOfClass(VolcanoEntity.class, player.getBoundingBox().inflate(64),
                     v -> v.ownedBy(player));
             mine.sort(Comparator.comparingInt((VolcanoEntity v) -> v.tickCount).reversed());
             for (int i = 0; i <= mine.size() - 3; i++) mine.get(i).crumble(); // не больше трёх
-            var face = hit.getDirection();
-            VolcanoEntity.spawn(level, player, hit.getLocation().add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.02)), face);
+            VolcanoEntity.spawn(level, player, at, face);
             Net.animate(player, "punch_right");
             data.setLong("cd_1", now + 60);
         } else if (hold == MeteorEntity.HOLD) {
@@ -140,8 +150,8 @@ public class DisasterFlames implements Technique {
         ServerLevel level = (ServerLevel) mob.level();
         if (mob.getRandom().nextFloat() < 0.65F) {
             insects(level, mob, target.getBoundingBox().getCenter().subtract(mob.getEyePosition()), List.of());
-        } else {
-            VolcanoEntity.spawn(level, mob, target.position().add(1.5, 0.02, 0), net.minecraft.core.Direction.UP);
+        } else if (!VolcanoEntity.occupied(level, target.position())) { // прямо под ногами: струя бьёт вверх
+            VolcanoEntity.spawn(level, mob, target.position().add(0, 0.02, 0), net.minecraft.core.Direction.UP);
         }
         Net.animate(mob, "slash_right");
     }

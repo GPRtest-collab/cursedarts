@@ -130,6 +130,7 @@
   "message.cursedarts.meteor_cancelled": "The meteor did not form in time",
   "message.cursedarts.volcano_no_place": "No surface for a volcano",
   "screen.cursedarts.tooltips": "Tooltips",
+  "message.cursedarts.volcano_occupied": "A volcano is already here",
   "technique.cursedarts.disaster_tides": "Disaster Tides",
   "domain.cursedarts.disaster_tides": "Horizon of the Captivating Skandha",
   "ability.cursedarts.surge": "Pressurized Surge",
