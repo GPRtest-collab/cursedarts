@@ -142,7 +142,7 @@ final class SelfTest {
         } else if (tick == 440) {
             for (BlockPos pos : BlockPos.betweenClosed(base.offset(-17, -3, -17), base.offset(17, -1, 17))) {
                 if (level.getBlockState(pos).is(Blocks.WATER)) {
-                    fail("water left after collapse");
+                    check(false, "water left after collapse");
                     break;
                 }
             }
