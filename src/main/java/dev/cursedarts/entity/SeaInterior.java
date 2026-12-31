@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashMap;
@@ -15,7 +16,7 @@ import java.util.Map;
  * пальмы справа и небо по куполу. Порядок в карте важен: сначала стены и дно, вода в конце.
  */
 final class SeaInterior {
-    private static final int BOTTOM = -7;
+    private static final int BOTTOM = -9;
 
     /** Куда смотрит море: вперёд и влево от раскрывшего. */
     static Vec3 seaward(float yaw) {
@@ -42,11 +43,11 @@ final class SeaInterior {
                     continue;
                 }
                 double u = dx * sea.x + dz * sea.z;
-                int depth = u > 0.6 ? Math.min(6, 1 + (int) ((u - 0.6) / 1.3)) : 0;
+                int depth = u > 0.6 ? Math.min(7, 1 + (int) ((u - 0.6) / 1.4)) : 0;
                 for (int dy = BOTTOM; dy < -depth; dy++) plan.put(base.offset(dx, dy, dz), sand);
                 for (int dy = -depth; dy <= -1; dy++) water.put(base.offset(dx, dy, dz), Blocks.WATER.defaultBlockState());
                 if (depth == 0 && u < -4) { // песчаный склон позади
-                    int height = Math.min(3, (int) ((-4 - u) / 2.5));
+                    int height = Math.min(5, (int) ((-4 - u) / 2.8));
                     for (int dy = 0; dy < height; dy++) {
                         if (dx * dx + dy * dy + dz * dz < (radius - 1.5) * (radius - 1.5)) plan.put(base.offset(dx, dy, dz), sand);
                     }
@@ -55,8 +56,26 @@ final class SeaInterior {
         }
         sky(plan, base, radius);
         jungle(plan, base, radius, sea, right);
+        lights(plan, water, base, radius);
         plan.putAll(water);
         return plan;
+    }
+
+    /** Невидимые источники света по всему объёму: светящееся небо одно не добивает до середины. */
+    private static void lights(Map<BlockPos, BlockState> plan, Map<BlockPos, BlockState> water, BlockPos base, float radius) {
+        BlockState dry = Blocks.LIGHT.defaultBlockState();
+        BlockState wet = dry.setValue(BlockStateProperties.WATERLOGGED, true);
+        int r = (int) Math.ceil(radius);
+        for (int dx = -r / 4 * 4; dx <= r; dx += 4) {
+            for (int dz = -r / 4 * 4; dz <= r; dz += 4) {
+                for (int dy = -3; dy <= r; dy += 4) {
+                    if (dx * dx + dy * dy + dz * dz >= (radius - 1.5) * (radius - 1.5)) continue;
+                    BlockPos pos = base.offset(dx, dy, dz);
+                    if (water.containsKey(pos)) water.put(pos, wet);
+                    else if (dy >= 0) plan.putIfAbsent(pos, dry);
+                }
+            }
+        }
     }
 
     private static void sky(Map<BlockPos, BlockState> plan, BlockPos base, float radius) {
@@ -90,13 +109,13 @@ final class SeaInterior {
             }
         }
         int palms = 0;
-        for (int attempt = 0; attempt < 200 && palms < 7; attempt++) {
+        for (int attempt = 0; attempt < 600 && palms < 15; attempt++) {
             int dx = random.nextInt(r * 2) - r, dz = random.nextInt(r * 2) - r;
             double flat = Math.sqrt(dx * dx + dz * dz);
             if (flat < radius * 0.35 || flat > radius * 0.72) continue;
             if (dx * right.x + dz * right.z < radius * 0.2 || dx * sea.x + dz * sea.z > 0) continue;
             palms++;
-            int height = 5 + random.nextInt(3);
+            int height = 6 + random.nextInt(4);
             int x = dx, z = dz;
             for (int dy = 0; dy < height; dy++) { // ствол клонится к морю
                 double lean = 2.5 * dy * dy / (double) (height * height);

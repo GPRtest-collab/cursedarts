@@ -19,7 +19,7 @@ import java.util.List;
 
 /** Horizon of the Captivating Skandha: пляж и настоящее море, из которого приходят сикигами. */
 public class TidesDomain extends Domain {
-    @Override public float radius() { return 15; }
+    @Override public float radius() { return 21; }
     @Override public int duration() { return 260; }
     @Override public float cost() { return 150; }
     @Override public int color() { return 0x1E90D0; }
@@ -43,7 +43,7 @@ public class TidesDomain extends Domain {
         for (int i = 0; i < 5; i++) {
             LivingEntity target = chosen.get(i % chosen.size());
             if (i < chosen.size() && target instanceof ServerPlayer p) Awakening.domainHit(p);
-            Vec3 from = domain.position().add(sea.scale(8)).add(side.scale((i - 2) * 2.2)).add(0, 0.3, 0);
+            Vec3 from = domain.position().add(sea.scale(domain.radius() * 0.5)).add(side.scale((i - 2) * 2.2)).add(0, 0.3, 0);
             Effects.burst(level, ParticleTypes.SPLASH, from, 30, 0.5, 0.2);
             ShikigamiEntity.spawn(level, owner, from, sea.scale(-0.3).add(0, 0.7, 0), target, true);
         }

@@ -351,8 +351,8 @@ public final class ClientEvents {
     public static void fog(ViewportEvent.RenderFog e) {
         int theme = insideDomain(Minecraft.getInstance());
         if (theme < 0 || theme == 3 && e.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) return;
-        e.setNearPlaneDistance(theme == 3 ? 24 : theme == 2 ? 16 : 4);
-        e.setFarPlaneDistance(theme == 3 ? 80 : theme == 2 ? 56 : 36);
+        e.setNearPlaneDistance(theme == 3 ? 48 : theme == 2 ? 16 : 4);
+        e.setFarPlaneDistance(theme == 3 ? 128 : theme == 2 ? 56 : 36);
         e.setCanceled(true);
     }
 

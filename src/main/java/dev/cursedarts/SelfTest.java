@@ -136,14 +136,15 @@ final class SelfTest {
         } else if (tick == 420) {
             check(level.getBlockState(base.offset(5, -1, 5)).is(Blocks.WATER), "no sea");
             check(level.getBlockState(base.offset(5, -3, 5)).is(Blocks.WATER), "sea is only one layer deep");
+            check(level.getBlockState(base.offset(4, 1, 4)).is(Blocks.LIGHT), "no light inside the sea domain");
             check(level.getBlockState(base.offset(-4, -1, -4)).is(ModContent.SEA_SAND.get()), "no beach");
-            check(level.getBlockState(base.offset(15, -3, 0)).is(ModContent.SEA_DEEP.get()), "sea has no wall");
-            check(!level.getBlockState(base.offset(17, -1, 0)).is(Blocks.WATER), "sea leaked");
+            check(level.getBlockState(base.offset(21, -3, 0)).is(ModContent.SEA_DEEP.get()), "sea has no wall");
+            check(!level.getBlockState(base.offset(23, -1, 0)).is(Blocks.WATER), "sea leaked");
             if (domain != null) domain.collapse();
         } else if (tick == 440) {
-            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-17, -3, -17), base.offset(17, -1, 17))) {
-                if (level.getBlockState(pos).is(Blocks.WATER)) {
-                    check(false, "water left after collapse");
+            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-23, -3, -23), base.offset(23, 9, 23))) {
+                if (level.getBlockState(pos).is(Blocks.WATER) || level.getBlockState(pos).is(Blocks.LIGHT)) {
+                    check(false, "water or light left after collapse");
                     break;
                 }
             }

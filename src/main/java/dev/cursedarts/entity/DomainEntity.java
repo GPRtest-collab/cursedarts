@@ -279,7 +279,7 @@ public class DomainEntity extends VisualEntity {
 
     private void setScenery(ServerLevel level, BlockPos pos, BlockState want) {
         if (protectedBlocks.contains(pos)) return;
-        boolean harmless = want.isAir() || want.is(ModContent.DOMAIN_FIRE.get()) || want.is(ModContent.DOMAIN_LAVA.get())
+        boolean harmless = want.isAir() || want.is(ModContent.DOMAIN_FIRE.get()) || want.is(ModContent.DOMAIN_LAVA.get()) || want.is(Blocks.LIGHT)
                 || pos.getY() < getBlockY();
         if (!harmless && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) return; // никого не замуровываем
         DomainStore store = DomainStore.get(level);
@@ -379,8 +379,8 @@ public class DomainEntity extends VisualEntity {
     private void surface(ServerLevel level) {
         float r = radius() + 1;
         for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
-                new AABB(position(), position()).inflate(r, 9, r), e -> e instanceof LivingEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
-            if (e.getY() < getY() && e.getY() > getY() - 9) e.teleportTo(e.getX(), getY(), e.getZ());
+                new AABB(position(), position()).inflate(r, 11, r), e -> e instanceof LivingEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
+            if (e.getY() < getY() && e.getY() > getY() - 11) e.teleportTo(e.getX(), getY(), e.getZ());
         }
     }
 
@@ -407,7 +407,8 @@ public class DomainEntity extends VisualEntity {
     /** Столкновение закончилось в пользу соперника: тот же купол переходит к нему. */
     private void takeOver(ServerLevel level, LivingEntity winner, boolean open) {
         Domain domain = domainOf(winner);
-        if (domain == null || open()) { // открытую территорию переделывать не во что
+        // открытую переделывать не во что, а большой территории тесно в чужом куполе: раскрывается заново
+        if (domain == null || open() || domain.radius() > radius() + 0.5F) {
             collapse();
             openFor(level, winner, open);
             return;
@@ -598,7 +599,7 @@ public class DomainEntity extends VisualEntity {
 
     private void push(LivingEntity e, Vec3 from, double distance) {
         Vec3 to = position().add(from.normalize().scale(distance));
-        e.teleportTo(to.x, Math.max(getY() - (theme() == 3 ? 7 : 0), Math.min(e.getY(), theme() == 3 && e.getY() < getY() ? e.getY() : to.y)), to.z);
+        e.teleportTo(to.x, Math.max(getY() - (theme() == 3 ? 9 : 0), Math.min(e.getY(), theme() == 3 && e.getY() < getY() ? e.getY() : to.y)), to.z);
         e.setDeltaMovement(Vec3.ZERO);
         e.hurtMarked = true;
         Effects.burst((ServerLevel) level(), Effects.spark(0xFFFFFF), e.position().add(0, 1, 0), 8, 0.3, 0.2);
