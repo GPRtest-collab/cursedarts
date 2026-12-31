@@ -4,6 +4,7 @@ import dev.cursedarts.core.ModContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -63,12 +64,12 @@ final class SeaInterior {
 
     /** Невидимые источники света по всему объёму: светящееся небо одно не добивает до середины. */
     private static void lights(Map<BlockPos, BlockState> plan, Map<BlockPos, BlockState> water, BlockPos base, float radius) {
-        BlockState dry = Blocks.LIGHT.defaultBlockState();
+        BlockState dry = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12);
         BlockState wet = dry.setValue(BlockStateProperties.WATERLOGGED, true);
         int r = (int) Math.ceil(radius);
         for (int dx = -r / 4 * 4; dx <= r; dx += 4) {
             for (int dz = -r / 4 * 4; dz <= r; dz += 4) {
-                for (int dy = -3; dy <= r; dy += 4) {
+                for (int dy = -7; dy <= r; dy += 4) {
                     if (dx * dx + dy * dy + dz * dz >= (radius - 1.5) * (radius - 1.5)) continue;
                     BlockPos pos = base.offset(dx, dy, dz);
                     if (water.containsKey(pos)) water.put(pos, wet);

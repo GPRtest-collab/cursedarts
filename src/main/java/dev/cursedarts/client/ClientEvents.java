@@ -337,9 +337,9 @@ public final class ClientEvents {
         float shade = theme == 1 ? 1 : 0; // сфера изнутри чисто белая или чисто чёрная
         if (theme == 3) { // под водой остаётся обычная водяная дымка
             if (e.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) return;
-            e.setRed(0.45F);
+            e.setRed(0.42F);
             e.setGreen(0.7F);
-            e.setBlue(1.0F);
+            e.setBlue(0.95F);
             return;
         }
         e.setRed(theme == 2 ? 0.22F * volcanoGlow : shade);

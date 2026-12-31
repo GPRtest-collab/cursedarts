@@ -344,35 +344,99 @@ public class DomainEntity extends VisualEntity {
     public Vec3 seaward() { return SeaInterior.seaward(seaYaw); }
 
     private float seaYaw;
+    private static final int SEA_INTRO = 64;
+    private final Set<BlockPos> laid = new HashSet<>();
+    private int seaAge = -1; // тик раскрытия пляжа или -1
 
-    /** Строит, осушает и возвращает море, когда меняется владелец территории или начинается столкновение. */
+    /**
+     * Строит, осушает и возвращает пляж. Режим 2: весь пляж с морем. Режим 1 (столкновение): на своей
+     * половине всё от уровня пола и выше, вода в один слой, чтобы ей было некуда утечь.
+     */
     private void sea(ServerLevel level) {
         int mode = inClash() ? (theme() == 3 || clashTheme() == 3 ? 1 : 0) : theme() == 3 ? 2 : 0;
-        if (mode == beachMode) return;
-        if (beach == null) beach = SeaInterior.plan(blockPosition(), radius(), seaYaw);
-        if (beachMode != 0) drain(level); // убрать прежнее: под пол и в барьер, лишнее в воздух
-        if (mode == 2) {
-            beach.forEach((pos, state) -> setScenery(level, pos, state));
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, getSoundSource(), 4.0F, 0.5F);
-        } else if (mode == 1) { // пока идёт борьба, на своей половине только сухой песок
-            BlockState sand = ModContent.SEA_SAND.get().defaultBlockState();
-            beach.forEach((pos, state) -> {
-                if (pos.getY() == getBlockY() - 1 && themeAt(pos) == 3) setScenery(level, pos, sand);
-            });
+        if (mode != beachMode) {
+            boolean opening = mode == 2 && beachMode == 0 && tickCount <= BUILD_TICKS + 2;
+            if (beachMode != 0) drain(level);
+            beachMode = mode;
+            seaAge = -1;
+            if (mode == 0) {
+                DomainStore.flush(level);
+                return;
+            }
+            // в столкновении море повёрнуто на ту половину, где стоит Дагон
+            float yaw = mode == 2 ? seaYaw : theme() == 3 ? facing() + 180 : facing();
+            beach = SeaInterior.plan(blockPosition(), radius(), yaw);
+            if (opening) { // сначала запоминаем всё, что затронем, и только потом льём воду
+                DomainStore store = DomainStore.get(level);
+                beach.keySet().forEach(pos -> {
+                    if (!protectedBlocks.contains(pos) && !store.contains(pos)) store.replace(level, getUUID(), pos, level.getBlockState(pos));
+                });
+                seaAge = 0;
+            } else {
+                beach.forEach((pos, state) -> {
+                    if (mode == 2 || pos.getY() >= getBlockY() - 1 && themeAt(pos) == 3) lay(level, pos, state);
+                });
+            }
+            DomainStore.flush(level);
         }
-        beachMode = mode;
-        DomainStore.flush(level);
+        if (seaAge >= 0) grow(level);
     }
 
+    private void lay(ServerLevel level, BlockPos pos, BlockState state) {
+        setScenery(level, pos, state);
+        laid.add(pos.immutable());
+    }
+
+    /** Когда в раскрытии появляется блок: дно, волна от центра, небо снизу вверх, заросли. */
+    private int seaTime(BlockPos pos, BlockState state) {
+        int rel = pos.getY() - getBlockY();
+        if (rel <= -3) return 8; // глубина не видна, пока цел пол
+        if (state.is(ModContent.SEA_SKY.get()) || state.is(ModContent.SEA_CLOUD.get())) return 30 + Math.max(0, rel);
+        if (state.is(Blocks.LIGHT) && rel >= 0) return 14 + rel;
+        if (state.is(ModContent.SEA_TRUNK.get()) || state.is(ModContent.SEA_LEAVES.get())) return 40 + rel * 2;
+        double flat = Math.sqrt(Math.pow(pos.getX() - getBlockX(), 2) + Math.pow(pos.getZ() - getBlockZ(), 2));
+        return 10 + (int) (flat / radius() * 22) + Math.max(0, rel);
+    }
+
+    private void grow(ServerLevel level) {
+        int t = seaAge++;
+        beach.forEach((pos, state) -> {
+            if (seaTime(pos, state) == t) lay(level, pos, state);
+        });
+        if (t >= 10 && t <= 32) { // пенный гребень там, где проходит волна
+            double r = (t - 10) / 22.0 * (radius() - 1);
+            for (int i = 0; i < 28; i++) {
+                double a = i * Math.PI * 2 / 28;
+                Vec3 at = position().add(Math.cos(a) * r, 0.2, Math.sin(a) * r);
+                Effects.burst(level, ParticleTypes.SPLASH, at, 8, 0.4, 0.1);
+                if (i % 4 == 0) Effects.burst(level, ParticleTypes.CLOUD, at, 1, 0.2, 0.02);
+            }
+        }
+        if (t == 8) introSound(level, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.5F);
+        if (t == 18) introSound(level, SoundEvents.GENERIC_SPLASH, 0.6F);
+        if (t == 30) introSound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.6F);
+        if (t >= 40 && t < 60 && t % 5 == 0) introSound(level, SoundEvents.GRASS_PLACE, 0.6F);
+        if (t >= SEA_INTRO) seaAge = -1;
+    }
+
+    /** Убирает только то, что ставил пляж: декорации соперника не трогаем. */
     private void drain(ServerLevel level) {
         DomainStore store = DomainStore.get(level);
         surface(level);
-        beach.keySet().forEach(pos -> {
-            if (getUUID().equals(store.domainAt(pos))) {
-                level.setBlock(pos, placed.contains(pos) ? barrierFor(pos).defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
-            }
+        laid.forEach(pos -> {
+            if (!getUUID().equals(store.domainAt(pos))) return;
+            BlockState now = level.getBlockState(pos);
+            if (!ours(now)) return;
+            level.setBlock(pos, placed.contains(pos) ? barrierFor(pos).defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
         });
+        laid.clear();
         beachMode = 0;
+    }
+
+    private static boolean ours(BlockState s) {
+        return s.is(Blocks.WATER) || s.is(Blocks.LIGHT) || s.is(ModContent.DOMAIN_BARRIER.get()) || s.is(ModContent.DOMAIN_BARRIER_WHITE.get())
+                || s.is(ModContent.SEA_SAND.get()) || s.is(ModContent.SEA_DEEP.get()) || s.is(ModContent.SEA_SKY.get())
+                || s.is(ModContent.SEA_CLOUD.get()) || s.is(ModContent.SEA_TRUNK.get()) || s.is(ModContent.SEA_LEAVES.get());
     }
 
     /** Всех, кто ниже уровня пола, поднимает на него. */
@@ -594,7 +658,7 @@ public class DomainEntity extends VisualEntity {
             }
         }
         // открытая территория бьёт сразу, закрытая после того как сомкнётся
-        if (!inClash() && (open() || tickCount > BUILD_TICKS) && tickCount % domain.interval() == 0) domain.sureHit(level, this, master, targets);
+        if (!inClash() && (open() || tickCount > BUILD_TICKS) && (seaAge < 0 || seaAge > 36) && tickCount % domain.interval() == 0) domain.sureHit(level, this, master, targets);
     }
 
     private void push(LivingEntity e, Vec3 from, double distance) {

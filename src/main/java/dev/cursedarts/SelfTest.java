@@ -137,6 +137,8 @@ final class SelfTest {
             check(level.getBlockState(base.offset(5, -1, 5)).is(Blocks.WATER), "no sea");
             check(level.getBlockState(base.offset(5, -3, 5)).is(Blocks.WATER), "sea is only one layer deep");
             check(level.getBlockState(base.offset(4, 1, 4)).is(Blocks.LIGHT), "no light inside the sea domain");
+            var sky = level.getBlockState(base.offset(0, 20, 0));
+            check(sky.is(ModContent.SEA_SKY.get()) || sky.is(ModContent.SEA_CLOUD.get()), "no sky");
             check(level.getBlockState(base.offset(-4, -1, -4)).is(ModContent.SEA_SAND.get()), "no beach");
             check(level.getBlockState(base.offset(21, -3, 0)).is(ModContent.SEA_DEEP.get()), "sea has no wall");
             check(!level.getBlockState(base.offset(23, -1, 0)).is(Blocks.WATER), "sea leaked");
@@ -150,6 +152,41 @@ final class SelfTest {
             }
             check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log lost after sea");
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty after sea");
+        } else if (tick == 450) { // море в столкновении территорий
+            var zombies = level.getEntitiesOfClass(Zombie.class, new AABB(base).inflate(8));
+            if (!zombies.isEmpty()) {
+                DomainEntity.spawn(level, zombies.get(0), Techniques.get("disaster_tides").domain(), 100, false);
+                var found = level.getEntitiesOfClass(DomainEntity.class, new AABB(base).inflate(5), d -> !d.isRemoved());
+                check(!found.isEmpty(), "second sea domain did not spawn");
+                if (!found.isEmpty()) domain = found.get(0);
+            }
+        } else if (tick == 530) {
+            Zombie rival = EntityType.ZOMBIE.spawn(level, base.offset(0, 0, -3), MobSpawnType.COMMAND);
+            check(rival != null && domain != null, "no rival for clash");
+            if (rival != null && domain != null) {
+                rival.setNoAi(true);
+                rival.setInvulnerable(true);
+                CEData.of(rival).setTechnique("shrine");
+                domain.startClash(rival, false);
+            }
+        } else if (tick == 560) {
+            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-23, -3, -23), base.offset(23, -2, 23))) {
+                if (level.getBlockState(pos).is(Blocks.WATER)) {
+                    check(false, "deep water left during clash");
+                    break;
+                }
+            }
+        } else if (tick == 720) {
+            for (DomainEntity d : level.getEntitiesOfClass(DomainEntity.class, new AABB(base).inflate(64))) d.collapse();
+        } else if (tick == 740) {
+            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-23, -3, -23), base.offset(23, 22, 23))) {
+                var state = level.getBlockState(pos);
+                if (state.is(Blocks.WATER) || state.is(Blocks.LIGHT) || state.getBlock() instanceof dev.cursedarts.core.DomainBarrierBlock) {
+                    check(false, "blocks left after clash: " + pos);
+                    break;
+                }
+            }
+            check(DomainStore.get(level).domains().isEmpty(), "store is not empty after clash");
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;

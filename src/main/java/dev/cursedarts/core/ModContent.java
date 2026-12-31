@@ -50,14 +50,14 @@ public final class ModContent {
                     .noCollission().noOcclusion().lightLevel(s -> 15).emissiveRendering((s, l, p) -> true)
                     .pushReaction(PushReaction.BLOCK)));
 
-    public static final RegistryObject<Block> SEA_SAND = scenery("sea_sand", 13);
-    public static final RegistryObject<Block> SEA_DEEP = scenery("sea_deep", 12);
-    public static final RegistryObject<Block> SEA_SKY = scenery("sea_sky", 15);
-    public static final RegistryObject<Block> SEA_CLOUD = scenery("sea_cloud", 15);
-    public static final RegistryObject<Block> SEA_TRUNK = scenery("sea_trunk", 11);
+    public static final RegistryObject<Block> SEA_SAND = scenery("sea_sand", 0);
+    public static final RegistryObject<Block> SEA_DEEP = scenery("sea_deep", 0);
+    public static final RegistryObject<Block> SEA_SKY = scenery("sea_sky", 8);
+    public static final RegistryObject<Block> SEA_CLOUD = scenery("sea_cloud", 8);
+    public static final RegistryObject<Block> SEA_TRUNK = scenery("sea_trunk", 0);
     public static final RegistryObject<Block> SEA_LEAVES = BLOCKS.register("sea_leaves",
             () -> new DomainBarrierBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
-                    .sound(SoundType.GRASS).noOcclusion().lightLevel(s -> 11).emissiveRendering((s, l, p) -> true).isValidSpawn((s, l, p, t) -> false).pushReaction(PushReaction.BLOCK)));
+                    .sound(SoundType.GRASS).noOcclusion().isValidSpawn((s, l, p, t) -> false).pushReaction(PushReaction.BLOCK)));
 
     /** Декорации территории: неломаемые и исчезают вместе с ней. Светящиеся рисуются в полную яркость. */
     private static RegistryObject<Block> scenery(String name, int light) {
