@@ -25,14 +25,14 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "10", "10"::equals, "10"::equals);
+            CursedArts.id("main"), () -> "11", "11"::equals, "11"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
     public record Sync(float ce, float maxCe, float right, float left, float legs, String technique, int ability,
                        boolean curse, int color, int jackpot, int[] selected) {}
     public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, int pose, int lost, boolean rct, int flags,
-                         int cast, double circleX, double circleY, double circleZ) {}
+                         int cast, double circleX, double circleY, double circleZ, int surge) {}
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
     /** open=true: сервер просит открыть меню; от клиента: сохранить. */
@@ -60,9 +60,9 @@ public final class Net {
         CHANNEL.registerMessage(3, Visual.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); b.writeFloat(m.right());
                     b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeInt(m.color()); b.writeVarInt(m.pose()); b.writeVarInt(m.lost()); b.writeBoolean(m.rct()); b.writeVarInt(m.flags());
-                    b.writeVarInt(m.cast()); b.writeDouble(m.circleX()); b.writeDouble(m.circleY()); b.writeDouble(m.circleZ()); },
+                    b.writeVarInt(m.cast()); b.writeDouble(m.circleX()); b.writeDouble(m.circleY()); b.writeDouble(m.circleZ()); b.writeVarInt(m.surge()); },
                 b -> new Visual(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(),
-                        b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble()),
+                        b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt()),
                 (m, c) -> client(c, () -> ClientHandler.visual(m)), toClient);
         CHANNEL.registerMessage(4, Animate.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeUtf(m.name()); },
@@ -194,8 +194,9 @@ public final class Net {
                 d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS),
                 Limbs.rctActive(e) ? Limbs.RCT_COLOR : d.color(), d.flag("guard") ? 1 : d.getInt("hold"),
                 Limbs.mask(e), Limbs.rctActive(e),
-                (SimpleDomain.active(e) ? 1 : 0) | (Touch.active(e).isEmpty() ? 0 : 2) | (SimpleDomain.casting(e) ? 4 : 0),
-                SimpleDomain.castTicks(e), circle.x, circle.y, circle.z));
+                (SimpleDomain.active(e) ? 1 : 0) | (Touch.active(e).isEmpty() ? 0 : 2) | (SimpleDomain.casting(e) ? 4 : 0)
+                        | (d.getInt("spray") > 0 ? 8 : 0),
+                SimpleDomain.castTicks(e), circle.x, circle.y, circle.z, d.getInt("surge")));
     }
 
     public static void animate(LivingEntity e, String name) {

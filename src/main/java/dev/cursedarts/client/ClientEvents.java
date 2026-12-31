@@ -335,6 +335,13 @@ public final class ClientEvents {
         int theme = insideDomain(Minecraft.getInstance());
         if (theme < 0) return;
         float shade = theme == 1 ? 1 : 0; // сфера изнутри чисто белая или чисто чёрная
+        if (theme == 3) { // под водой остаётся обычная водяная дымка
+            if (e.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) return;
+            e.setRed(0.45F);
+            e.setGreen(0.7F);
+            e.setBlue(1.0F);
+            return;
+        }
         e.setRed(theme == 2 ? 0.22F * volcanoGlow : shade);
         e.setGreen(theme == 2 ? 0.05F * volcanoGlow : shade);
         e.setBlue(theme == 2 ? 0.01F * volcanoGlow : shade);
@@ -343,9 +350,9 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void fog(ViewportEvent.RenderFog e) {
         int theme = insideDomain(Minecraft.getInstance());
-        if (theme < 0) return;
-        e.setNearPlaneDistance(theme == 2 ? 16 : 4);
-        e.setFarPlaneDistance(theme == 2 ? 56 : 36);
+        if (theme < 0 || theme == 3 && e.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) return;
+        e.setNearPlaneDistance(theme == 3 ? 24 : theme == 2 ? 16 : 4);
+        e.setFarPlaneDistance(theme == 3 ? 80 : theme == 2 ? 56 : 36);
         e.setCanceled(true);
     }
 

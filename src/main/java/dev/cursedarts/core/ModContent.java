@@ -50,6 +50,15 @@ public final class ModContent {
                     .noCollission().noOcclusion().lightLevel(s -> 15).emissiveRendering((s, l, p) -> true)
                     .pushReaction(PushReaction.BLOCK)));
 
+    public static final RegistryObject<Block> SEA_SAND = scenery("sea_sand", 0);
+    public static final RegistryObject<Block> SEA_DEEP = scenery("sea_deep", 7);
+    public static final RegistryObject<Block> SEA_SKY = scenery("sea_sky", 15);
+    public static final RegistryObject<Block> SEA_CLOUD = scenery("sea_cloud", 15);
+    public static final RegistryObject<Block> SEA_TRUNK = scenery("sea_trunk", 0);
+    public static final RegistryObject<Block> SEA_LEAVES = BLOCKS.register("sea_leaves",
+            () -> new DomainBarrierBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                    .sound(SoundType.GRASS).noOcclusion().isValidSpawn((s, l, p, t) -> false).pushReaction(PushReaction.BLOCK)));
+
     /** Декорации территории: неломаемые и исчезают вместе с ней. Светящиеся рисуются в полную яркость. */
     private static RegistryObject<Block> scenery(String name, int light) {
         return BLOCKS.register(name, () -> {
@@ -83,6 +92,8 @@ public final class ModContent {
     public static final RegistryObject<EntityType<EmberEntity>> EMBER = entity("ember", EmberEntity::new, 0.2F, 1, false);
     public static final RegistryObject<EntityType<VolcanoEntity>> VOLCANO = entity("volcano", VolcanoEntity::new, 0.6F, 10, false);
     public static final RegistryObject<EntityType<MeteorEntity>> METEOR = entity("meteor", MeteorEntity::new, 1.0F, 1, false);
+    public static final RegistryObject<EntityType<ShikigamiEntity>> SHIKIGAMI = entity("shikigami", ShikigamiEntity::new, 0.4F, 1, false);
+    public static final RegistryObject<EntityType<WaveEntity>> WAVE = entity("tidal_wave", WaveEntity::new, 1.0F, 10, false);
 
     public static final RegistryObject<ParticleType<CEOptions>> CE_FLAME = particle("ce_flame");
     public static final RegistryObject<ParticleType<CEOptions>> CE_SPARK = particle("ce_spark");
@@ -92,6 +103,7 @@ public final class ModContent {
     public static final RegistryObject<Item> IDLE_DEATH_GAMBLE_SEAL = seal("idle_death_gamble");
     public static final RegistryObject<Item> BLOOD_MANIPULATION_SEAL = seal("blood_manipulation");
     public static final RegistryObject<Item> DISASTER_FLAMES_SEAL = seal("disaster_flames");
+    public static final RegistryObject<Item> DISASTER_TIDES_SEAL = seal("disaster_tides");
 
     private static <T extends Entity> RegistryObject<EntityType<T>> entity(String name, EntityType.EntityFactory<T> factory,
                                                                           float size, int interval, boolean save) {
@@ -129,6 +141,7 @@ public final class ModContent {
                 e.accept(IDLE_DEATH_GAMBLE_SEAL);
                 e.accept(BLOOD_MANIPULATION_SEAL);
                 e.accept(DISASTER_FLAMES_SEAL);
+                e.accept(DISASTER_TIDES_SEAL);
             }
         });
     }

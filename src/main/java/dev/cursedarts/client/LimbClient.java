@@ -54,7 +54,7 @@ public final class LimbClient {
     /** Модели брони спрятаны внутри слоя; достаём их по типу, не завися от имён полей. */
     private static final Map<Object, List<HumanoidModel<?>>> ARMOR = new WeakHashMap<>();
 
-    private static List<HumanoidModel<?>> armor(LivingEntityRenderer<?, ?> renderer) {
+    static List<HumanoidModel<?>> armor(LivingEntityRenderer<?, ?> renderer) {
         return ARMOR.computeIfAbsent(renderer, key -> {
             List<HumanoidModel<?>> models = new ArrayList<>();
             try {

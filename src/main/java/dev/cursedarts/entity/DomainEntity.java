@@ -51,6 +51,8 @@ public class DomainEntity extends VisualEntity {
     private int perTick;
     private Map<BlockPos, VolcanoInterior.Step> scenery; // пещера вулкана, строится после того как купол сомкнулся
     private boolean introDone;
+    private Map<BlockPos, BlockState> beach; // пляж и море Disaster Tides
+    private int beachMode; // 0 ничего, 1 сухая половина во время столкновения, 2 море
 
     // столкновение территорий
     public static final int CLASH_TICKS = 100;
@@ -82,6 +84,7 @@ public class DomainEntity extends VisualEntity {
         d.entityData.set(COLOR, domain.color());
         d.entityData.set(OPEN, open);
         d.entityData.set(FACING, owner.getYRot());
+        d.seaYaw = owner.getYRot();
         d.entityData.set(THEME, domain.theme());
         d.entityData.set(REELS, 123);
         if (!open) {
@@ -139,7 +142,9 @@ public class DomainEntity extends VisualEntity {
                             pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.35, 0.35, 0.35, 0.05);
                 }
             }
+            if (beachMode == 2) surface(level); // пловцов наверх, пока море не вернулось в землю
             DomainStore.get(level).restore(level, getUUID());
+            DomainStore.flush(level);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, getSoundSource(), 4.0F, 0.5F);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, getSoundSource(), 4.0F, 0.9F);
         }
@@ -335,6 +340,50 @@ public class DomainEntity extends VisualEntity {
         level.playSound(null, getX(), getY(), getZ(), sound, getSoundSource(), 3.0F, pitch);
     }
 
+    /** Куда от центра уходит море. */
+    public Vec3 seaward() { return SeaInterior.seaward(seaYaw); }
+
+    private float seaYaw;
+
+    /** Строит, осушает и возвращает море, когда меняется владелец территории или начинается столкновение. */
+    private void sea(ServerLevel level) {
+        int mode = inClash() ? (theme() == 3 || clashTheme() == 3 ? 1 : 0) : theme() == 3 ? 2 : 0;
+        if (mode == beachMode) return;
+        if (beach == null) beach = SeaInterior.plan(blockPosition(), radius(), seaYaw);
+        if (beachMode != 0) drain(level); // убрать прежнее: под пол и в барьер, лишнее в воздух
+        if (mode == 2) {
+            beach.forEach((pos, state) -> setScenery(level, pos, state));
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, getSoundSource(), 4.0F, 0.5F);
+        } else if (mode == 1) { // пока идёт борьба, на своей половине только сухой песок
+            BlockState sand = ModContent.SEA_SAND.get().defaultBlockState();
+            beach.forEach((pos, state) -> {
+                if (pos.getY() == getBlockY() - 1 && themeAt(pos) == 3) setScenery(level, pos, sand);
+            });
+        }
+        beachMode = mode;
+        DomainStore.flush(level);
+    }
+
+    private void drain(ServerLevel level) {
+        DomainStore store = DomainStore.get(level);
+        surface(level);
+        beach.keySet().forEach(pos -> {
+            if (getUUID().equals(store.domainAt(pos))) {
+                level.setBlock(pos, placed.contains(pos) ? barrierFor(pos).defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+        });
+        beachMode = 0;
+    }
+
+    /** Всех, кто ниже уровня пола, поднимает на него. */
+    private void surface(ServerLevel level) {
+        float r = radius() + 1;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
+                new AABB(position(), position()).inflate(r, 9, r), e -> e instanceof LivingEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
+            if (e.getY() < getY() && e.getY() > getY() - 9) e.teleportTo(e.getX(), getY(), e.getZ());
+        }
+    }
+
     /** Идёт ли ещё тёмная часть интро, когда зал не должен извергаться. */
     public boolean stillDark() {
         return !introDone && !inClash() && tickCount < BUILD_TICKS + VolcanoInterior.BURSTS;
@@ -364,7 +413,12 @@ public class DomainEntity extends VisualEntity {
             return;
         }
         float yaw = facing() + 180;
+        if (beachMode != 0) { // сначала убрать старый пляж, его план сейчас сменится
+            drain(level);
+        }
         owner = winner.getUUID();
+        seaYaw = yaw;
+        beach = null;
         technique = CEData.of(winner).technique();
         power = CEData.of(winner).ce();
         challenger = null;
@@ -509,6 +563,8 @@ public class DomainEntity extends VisualEntity {
         build(level);
         if (!open() && tickCount == BUILD_TICKS) clearInside(level);
         if (!open() && tickCount >= BUILD_TICKS && !introDone) intro(level);
+        if (!open() && tickCount == BUILD_TICKS) DomainStore.flush(level);
+        if (!open() && tickCount > BUILD_TICKS) sea(level);
         if (inClash()) {
             tickClash(level, master);
             if (isRemoved()) return;
@@ -520,7 +576,7 @@ public class DomainEntity extends VisualEntity {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r + 2),
                 e -> e.isAlive() && !e.isSpectator())) {
             Vec3 from = e.position().add(0, e.getBbHeight() / 2, 0).subtract(position());
-            double dist = from.length();
+            double dist = theme() == 3 && from.y < 0 ? from.multiply(1, 0, 1).length() : from.length();
             boolean inside;
             if (open()) {
                 inside = dist < r;
@@ -542,7 +598,7 @@ public class DomainEntity extends VisualEntity {
 
     private void push(LivingEntity e, Vec3 from, double distance) {
         Vec3 to = position().add(from.normalize().scale(distance));
-        e.teleportTo(to.x, Math.max(getY(), Math.min(e.getY(), to.y)), to.z);
+        e.teleportTo(to.x, Math.max(getY() - (theme() == 3 ? 7 : 0), Math.min(e.getY(), theme() == 3 && e.getY() < getY() ? e.getY() : to.y)), to.z);
         e.setDeltaMovement(Vec3.ZERO);
         e.hurtMarked = true;
         Effects.burst((ServerLevel) level(), Effects.spark(0xFFFFFF), e.position().add(0, 1, 0), 8, 0.3, 0.2);

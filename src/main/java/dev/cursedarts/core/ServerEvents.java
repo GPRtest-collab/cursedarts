@@ -87,10 +87,24 @@ public final class ServerEvents {
         SimpleDomain.tick(player);
         if (player.isOnFire() && "disaster_flames".equals(data.technique())) player.clearFire();
         dev.cursedarts.technique.BloodManipulation.tick(player);
+        dev.cursedarts.technique.DisasterTides.tick(player);
+        walkOnWater(player);
         if (now % 5 == 0) Selection.prune(player);
         if (now % 2 == 0) {
             Net.sync(player);
             Net.syncVisual(player);
+        }
+    }
+
+    /** Бег по воде считает клиент; сервер только не даёт разбиться при приземлении на воду. */
+    private static void walkOnWater(ServerPlayer player) {
+        if (CEData.of(player).charge(BodyPart.LEGS) < 75 || player.isShiftKeyDown()) return;
+        var pos = player.blockPosition();
+        for (int i = 0; i <= 3; i++) {
+            if (player.level().getFluidState(pos.below(i)).is(net.minecraft.tags.FluidTags.WATER)) {
+                player.fallDistance = 0;
+                return;
+            }
         }
     }
 
@@ -225,6 +239,8 @@ public final class ServerEvents {
         Progression.update(p);
         CEData.of(p).setInt("hold", 0);
         CEData.of(p).setLong("sliceAt", 0);
+        CEData.of(p).setInt("spray", 0);
+        CEData.of(p).setInt("surge", 0);
         SimpleDomain.reset(p);
         CEData.of(p).setFlag("rctHeld", false);
         Selection.clear(p);

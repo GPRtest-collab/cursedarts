@@ -73,7 +73,7 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
             gamble(domain, age, pose, buffer);
             return;
         }
-        if (domain.theme() == 2) return; // вулкан целиком построен из блоков
+        if (domain.theme() >= 2) return; // вулкан и пляж целиком построены из блоков
 
         if (domain.open()) {
             // круг расходится до границы и медленно гаснет
@@ -170,7 +170,7 @@ final class DomainRenderer extends EntityRenderer<DomainEntity> {
 
     /** Половина зала со стороны -z. */
     private void half(DomainEntity domain, int theme, float radius, PoseStack pose, MultiBufferSource buffer) {
-        if (theme == 2) return;
+        if (theme >= 2) return;
         VertexConsumer c = buffer.getBuffer(BoltRenderType.SHELL);
         Matrix4f m = pose.last().pose();
         float r = theme == 1 ? 0.85F : 0.22F, g = theme == 1 ? 0.83F : 0.0F, b = theme == 1 ? 0.75F : 0.02F;

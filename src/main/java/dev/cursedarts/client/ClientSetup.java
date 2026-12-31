@@ -77,6 +77,8 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModContent.EMBER.get(), FlameRenderers.Ember::new);
         e.registerEntityRenderer(ModContent.VOLCANO.get(), FlameRenderers.Volcano::new);
         e.registerEntityRenderer(ModContent.METEOR.get(), FlameRenderers.Meteor::new);
+        e.registerEntityRenderer(ModContent.SHIKIGAMI.get(), WaterRenderers.Shikigami::new);
+        e.registerEntityRenderer(ModContent.WAVE.get(), WaterRenderers.Wave::new);
     }
 
     @SubscribeEvent

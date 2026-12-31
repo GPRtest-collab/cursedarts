@@ -28,12 +28,14 @@ public final class MobAbilities {
         double gamble = allowed ? CEConfig.MOB_GAMBLE_CHANCE.get() : 0;
         double blood = allowed ? CEConfig.MOB_BLOOD_CHANCE.get() : 0;
         double flames = allowed ? CEConfig.MOB_FLAMES_CHANCE.get() : 0;
+        double tides = allowed ? CEConfig.MOB_TIDES_CHANCE.get() : 0;
         if (r < shrine) data.setTechnique("shrine");
         else if (r < shrine + gamble) data.setTechnique("idle_death_gamble");
         else if (r < shrine + gamble + boogie) data.setTechnique("boogie_woogie");
         else if (r < shrine + gamble + boogie + blood) data.setTechnique("blood_manipulation");
         else if (r < shrine + gamble + boogie + blood + flames) data.setTechnique("disaster_flames");
-        else if (r >= shrine + gamble + boogie + blood + flames + CEConfig.MOB_CURSE_CHANCE.get()) return;
+        else if (r < shrine + gamble + boogie + blood + flames + tides) data.setTechnique("disaster_tides");
+        else if (r >= shrine + gamble + boogie + blood + flames + tides + CEConfig.MOB_CURSE_CHANCE.get()) return;
         data.setFlag("reinforced", true);
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {

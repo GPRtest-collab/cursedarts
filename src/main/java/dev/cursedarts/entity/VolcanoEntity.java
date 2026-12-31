@@ -30,7 +30,7 @@ public class VolcanoEntity extends VisualEntity {
     /** Направление и длина струи; нулевой вектор, пока жерло молчит. */
     private static final EntityDataAccessor<Vector3f> JET = SynchedEntityData.defineId(VolcanoEntity.class, EntityDataSerializers.VECTOR3);
     public static final int LIFE = 160;
-    private static final int FIRST = 20, PERIOD = 40, BLAST = 20;
+    private static final int FIRST = 20, BLAST = 40;
     private static final double RANGE = 10;
     private Vec3 aim;
     private LivingEntity owner;
@@ -86,9 +86,9 @@ public class VolcanoEntity extends VisualEntity {
         }
         if (owner == null || !owner.isAlive() || tickCount > LIFE) { crumble(); return; }
         if (tickCount < FIRST) return;
-        int phase = (tickCount - FIRST) % PERIOD;
+        int phase = tickCount - FIRST;
         if (phase < BLAST) blast(level, mouth, normal, phase);
-        else if (phase == BLAST) entityData.set(JET, new Vector3f());
+        else crumble(); // одна струя, после неё жерло пропадает
     }
 
     private void blast(ServerLevel level, Vec3 mouth, Vec3 normal, int phase) {

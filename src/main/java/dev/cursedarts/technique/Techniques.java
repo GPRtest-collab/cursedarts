@@ -14,6 +14,7 @@ public final class Techniques {
         register(new IdleDeathGamble());
         register(new BloodManipulation());
         register(new DisasterFlames());
+        register(new DisasterTides());
     }
 
     public static void register(Technique t) { ALL.put(t.id(), t); }

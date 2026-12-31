@@ -17,7 +17,7 @@ public final class Selection {
     private static String key(int i) { return "sel" + (i + 1); }
 
     public static int limit(String technique) {
-        return "boogie_woogie".equals(technique) ? 2 : "disaster_flames".equals(technique) ? SLOTS : 0;
+        return "boogie_woogie".equals(technique) ? 2 : "disaster_flames".equals(technique) || "disaster_tides".equals(technique) ? SLOTS : 0;
     }
 
     /** Живые выделенные цели в пределах радиуса; остальные забываются. */

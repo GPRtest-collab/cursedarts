@@ -96,6 +96,12 @@ public final class Aura {
             ModelPart[] parts = {model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
             float[] charge = {v.right(), v.left(), v.legs(), v.legs()};
             boolean full = full(v);
+            if (!full && v.surge() > 0) { // энергия держится на раздувшейся голове
+                pose.pushPose();
+                model.head.translateAndRotate(pose);
+                shell(buffer.getBuffer(BoltRenderType.SHELL), pose.last().pose(), -4.7F, -8.7F, -4.7F, 4.7F, 0.7F, 4.7F, v.color(), 0.22F);
+                pose.popPose();
+            }
             if (full) { // тело покрыто целиком
                 pose.pushPose();
                 model.body.translateAndRotate(pose);

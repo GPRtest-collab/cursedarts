@@ -44,8 +44,9 @@ public final class Awakening {
         CEData data = CEData.of(p);
         if (!data.technique().isEmpty()) return;
         float roll = p.getRandom().nextFloat();
-        String id = roll < 0.28F ? "boogie_woogie" : roll < 0.52F ? "blood_manipulation"
-                : roll < 0.74F ? "idle_death_gamble" : roll < 0.91F ? "disaster_flames" : "shrine";
+        String id = roll < 0.24F ? "boogie_woogie" : roll < 0.45F ? "blood_manipulation"
+                : roll < 0.65F ? "idle_death_gamble" : roll < 0.79F ? "disaster_flames"
+                : roll < 0.92F ? "disaster_tides" : "shrine";
         data.setTechnique(id);
         data.setInt("ability", 0);
         data.setCe(data.maxCe());

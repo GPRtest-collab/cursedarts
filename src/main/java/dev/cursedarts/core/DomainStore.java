@@ -36,6 +36,12 @@ public final class DomainStore extends SavedData {
         return level.getDataStorage().computeIfAbsent(tag -> load(level, tag), DomainStore::new, NAME);
     }
 
+    /**
+     * Сразу пишет список спрятанных блоков в файл мира (data/cursedarts_domains.dat), не дожидаясь
+     * автосохранения: после вылета море не останется посреди деревни.
+     */
+    public static void flush(ServerLevel level) { level.getDataStorage().save(); }
+
     public boolean contains(BlockPos pos) { return hidden.containsKey(pos); }
 
     /** Территория, поставившая блок в этой точке, или null. */

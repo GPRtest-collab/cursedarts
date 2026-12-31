@@ -129,5 +129,13 @@
   "message.cursedarts.need_meteor": "Для Meteor нужно 50% в обеих руках и 120 CE",
   "message.cursedarts.meteor_cancelled": "Метеор не успел сформироваться",
   "message.cursedarts.volcano_no_place": "Жерлу не на чем открыться",
-  "screen.cursedarts.tooltips": "Tooltips (подсказки)"
+  "screen.cursedarts.tooltips": "Tooltips (подсказки)",
+  "technique.cursedarts.disaster_tides": "Disaster Tides",
+  "domain.cursedarts.disaster_tides": "Horizon of the Captivating Skandha",
+  "ability.cursedarts.surge": "Pressurized Surge",
+  "ability.cursedarts.tidal_wave": "Tidal Wave (Приливная волна)",
+  "ability.cursedarts.shikigami": "Shikigami Volley",
+  "entity.cursedarts.shikigami": "Shikigami",
+  "entity.cursedarts.tidal_wave": "Tidal Wave",
+  "item.cursedarts.disaster_tides_seal": "Печать Disaster Tides"
 }

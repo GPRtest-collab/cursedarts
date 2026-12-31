@@ -117,6 +117,37 @@ final class SelfTest {
             }
         } else if (tick == 320) {
             check(!level.getBlockState(base.offset(0, 5, 6)).is(ModContent.EMBER_FIRE.get()), "weak fire did not burn out");
+            check(level.getEntitiesOfClass(dev.cursedarts.entity.VolcanoEntity.class, new AABB(base).inflate(16)).isEmpty(),
+                    "volcano did not vanish after its jet");
+            var zombies = level.getEntitiesOfClass(Zombie.class, new AABB(base).inflate(6));
+            if (!zombies.isEmpty()) {
+                Zombie zombie = zombies.get(0);
+                zombie.setYRot(0);
+                CEData.of(zombie).setTechnique("disaster_tides");
+                DomainEntity.spawn(level, zombie, Techniques.get("disaster_tides").domain(), 100, false);
+                var found = level.getEntitiesOfClass(DomainEntity.class, new AABB(base).inflate(5), d -> !d.isRemoved());
+                check(!found.isEmpty(), "sea domain did not spawn");
+                if (!found.isEmpty()) domain = found.get(0);
+                dev.cursedarts.entity.WaveEntity.spawn(level, zombie, 90);
+                dev.cursedarts.entity.ShikigamiEntity.spawn(level, zombie, zombie.getEyePosition(),
+                        new net.minecraft.world.phys.Vec3(0.3, 0.3, 0.3), null, false);
+            }
+        } else if (tick == 420) {
+            check(level.getBlockState(base.offset(5, -1, 5)).is(Blocks.WATER), "no sea");
+            check(level.getBlockState(base.offset(5, -3, 5)).is(Blocks.WATER), "sea is only one layer deep");
+            check(level.getBlockState(base.offset(-4, -1, -4)).is(ModContent.SEA_SAND.get()), "no beach");
+            check(level.getBlockState(base.offset(15, -3, 0)).is(ModContent.SEA_DEEP.get()), "sea has no wall");
+            check(!level.getBlockState(base.offset(17, -1, 0)).is(Blocks.WATER), "sea leaked");
+            if (domain != null) domain.collapse();
+        } else if (tick == 440) {
+            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-17, -3, -17), base.offset(17, -1, 17))) {
+                if (level.getBlockState(pos).is(Blocks.WATER)) {
+                    fail("water left after collapse");
+                    break;
+                }
+            }
+            check(level.getBlockState(base.offset(3, 0, 0)).is(Blocks.OAK_LOG), "log lost after sea");
+            check(DomainStore.get(level).domains().isEmpty(), "store is not empty after sea");
             if (tick < 100000) {
                 LOG.info("CURSEDARTS SELFTEST OK");
                 tick = 100000;
