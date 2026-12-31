@@ -133,6 +133,11 @@ final class SelfTest {
                         new net.minecraft.world.phys.Vec3(0.3, 0.3, 0.3), null, false);
             }
         } else if (tick == 420) {
+            var z = level.getEntitiesOfClass(Zombie.class, new AABB(base).inflate(20));
+            LOG.info("sea diag: base={} zombies={} domain={} removed={} age={} theme={} clash={} zpos={} at={} stored={}", base, z.size(),
+                    domain == null ? null : domain.position(), domain == null || domain.isRemoved(),
+                    domain == null ? -1 : domain.tickCount, domain == null ? -1 : domain.theme(), domain != null && domain.inClash(),
+                    z.isEmpty() ? null : z.get(0).position(), level.getBlockState(base.offset(5, -1, 5)), DomainStore.get(level).domains().size());
             check(level.getBlockState(base.offset(5, -1, 5)).is(Blocks.WATER), "no sea");
             check(level.getBlockState(base.offset(5, -3, 5)).is(Blocks.WATER), "sea is only one layer deep");
             check(level.getBlockState(base.offset(-4, -1, -4)).is(ModContent.SEA_SAND.get()), "no beach");
