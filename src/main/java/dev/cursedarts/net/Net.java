@@ -25,21 +25,24 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "11", "11"::equals, "11"::equals);
+            CursedArts.id("main"), () -> "12", "12"::equals, "12"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
     public record Sync(float ce, float maxCe, float right, float left, float legs, String technique, int ability,
                        boolean curse, int color, int jackpot, int[] selected) {}
     public record Visual(int entity, int heldBlock, float right, float left, float legs, int color, int pose, int lost, boolean rct, int flags,
-                         int cast, double circleX, double circleY, double circleZ, int surge) {}
+                         int cast, double circleX, double circleY, double circleZ, int surge,
+                         int weaponMain, int weaponOff) {}
     public record Animate(int entity, String name) {}
     public record Shake(float strength, int ticks) {}
     /** open=true: сервер просит открыть меню; от клиента: сохранить. */
     public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle,
                            boolean realisticUnlock, boolean curseNames, boolean tooltips) {}
 
-    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10, SIMPLE = 11, SIMPLE_RELEASE = 12;
+    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10, SIMPLE = 11, SIMPLE_RELEASE = 12, WEAPON_ON = 13, WEAPON_OFF = 14;
+
+    public static final int BLADE_GUARD = 20;
 
     public static void register() {
         Optional<NetworkDirection> toServer = Optional.of(NetworkDirection.PLAY_TO_SERVER);
@@ -60,9 +63,10 @@ public final class Net {
         CHANNEL.registerMessage(3, Visual.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeVarInt(m.heldBlock()); b.writeFloat(m.right());
                     b.writeFloat(m.left()); b.writeFloat(m.legs()); b.writeInt(m.color()); b.writeVarInt(m.pose()); b.writeVarInt(m.lost()); b.writeBoolean(m.rct()); b.writeVarInt(m.flags());
-                    b.writeVarInt(m.cast()); b.writeDouble(m.circleX()); b.writeDouble(m.circleY()); b.writeDouble(m.circleZ()); b.writeVarInt(m.surge()); },
+                    b.writeVarInt(m.cast()); b.writeDouble(m.circleX()); b.writeDouble(m.circleY()); b.writeDouble(m.circleZ()); b.writeVarInt(m.surge());
+                    b.writeVarInt(m.weaponMain()); b.writeVarInt(m.weaponOff()); },
                 b -> new Visual(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(),
-                        b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt()),
+                        b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt(), b.readVarInt(), b.readVarInt()),
                 (m, c) -> client(c, () -> ClientHandler.visual(m)), toClient);
         CHANNEL.registerMessage(4, Animate.class,
                 (m, b) -> { b.writeVarInt(m.entity()); b.writeUtf(m.name()); },
@@ -126,6 +130,8 @@ public final class Net {
             if (m.action() == GUARD_OFF) { Guard.set(p, false); return; }
             if (m.action() == GUARD_ON) { Guard.set(p, true); return; }
             if (m.action() == RCT_ON || m.action() == RCT_OFF) { Limbs.hold(p, m.action() == RCT_ON); return; }
+            if (m.action() == WEAPON_ON) { data.setInt("wMode", m.sneaking() ? -1 : 1); return; }
+            if (m.action() == WEAPON_OFF) { data.setInt("wMode", 0); return; }
             if (m.action() == SIMPLE_RELEASE) { SimpleDomain.release(p); return; }
             if (m.action() == TRAMPOLINE) { trampoline(p); return; }
             if (m.action() == TECH_RELEASE) {
@@ -192,11 +198,13 @@ public final class Net {
         var circle = SimpleDomain.anchor(e);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), new Visual(e.getId(), d.heldBlockId(),
                 d.charge(BodyPart.RIGHT_ARM), d.charge(BodyPart.LEFT_ARM), d.charge(BodyPart.LEGS),
-                Limbs.rctActive(e) ? Limbs.RCT_COLOR : d.color(), d.flag("guard") ? 1 : d.getInt("hold"),
+                Limbs.rctActive(e) ? Limbs.RCT_COLOR : d.color(), d.flag("guard") ? (e.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem ? BLADE_GUARD : 1) : d.getInt("hold"),
                 Limbs.mask(e), Limbs.rctActive(e),
                 (SimpleDomain.active(e) ? 1 : 0) | (Touch.active(e).isEmpty() ? 0 : 2) | (SimpleDomain.casting(e) ? 4 : 0)
                         | (d.getInt("spray") > 0 ? 8 : 0),
-                SimpleDomain.castTicks(e), circle.x, circle.y, circle.z, d.getInt("surge")));
+                SimpleDomain.castTicks(e), circle.x, circle.y, circle.z, d.getInt("surge"),
+                (int) Weapons.charge(e, net.minecraft.world.InteractionHand.MAIN_HAND),
+                (int) Weapons.charge(e, net.minecraft.world.InteractionHand.OFF_HAND)));
     }
 
     public static void animate(LivingEntity e, String name) {

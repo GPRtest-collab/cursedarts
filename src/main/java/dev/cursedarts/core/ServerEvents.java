@@ -79,6 +79,7 @@ public final class ServerEvents {
         }
         if (!busy) data.setCe(data.ce() + data.maxCe() * CEConfig.CE_REGEN.get().floatValue() / 2000F);
 
+        Weapons.tick(player);
         Movement.tickLeap(player);
         Impact.tick(player);
         Guard.tick(player);
@@ -123,7 +124,9 @@ public final class ServerEvents {
             event.setCanceled(true);
             return;
         }
-        CEData.of(event.getEntity()).setFlag("fullSwing", event.getEntity().getAttackStrengthScale(0.5F) > 0.8F);
+        // удар иай не ждёт шкалу атаки: клинок только что выхвачен
+        boolean iai = !event.getEntity().level().isClientSide && Weapons.iaiReady(event.getEntity());
+        CEData.of(event.getEntity()).setFlag("fullSwing", iai || event.getEntity().getAttackStrengthScale(0.5F) > 0.8F);
     }
 
     @SubscribeEvent
@@ -137,6 +140,11 @@ public final class ServerEvents {
             CEData data = CEData.of(attacker);
             if (!(attacker instanceof Player) || data.flag("fullSwing")) {
                 data.setFlag("fullSwing", false);
+                data.setInt("wPierce", 0);
+                if (Weapons.iaiReady(attacker)) { // вернуть урон, срезанный неполной шкалой атаки
+                    event.setAmount(Math.max(event.getAmount(),
+                            (float) attacker.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)));
+                }
                 Combat.Hit hit = Combat.onMeleeHit(attacker, victim, event.getAmount());
                 event.setAmount(hit.damage());
                 cursed |= hit.cursed();
@@ -150,6 +158,12 @@ public final class ServerEvents {
             }
         }
         event.setAmount(Guard.defend(victim, event.getSource(), event.getAmount(), cursed, flash));
+        // рассечение проходит даже сквозь полный блок
+        if (event.getAmount() <= 0 && event.getSource().getDirectEntity() instanceof LivingEntity cutter) {
+            CEData cut = CEData.of(cutter);
+            event.setAmount(cut.getInt("wPierce") / 100F);
+            cut.setInt("wPierce", 0);
+        }
         if (event.getAmount() <= 0) event.setCanceled(true);
     }
 
@@ -242,6 +256,8 @@ public final class ServerEvents {
         CEData.of(p).setInt("spray", 0);
         CEData.of(p).setInt("surge", 0);
         SimpleDomain.reset(p);
+        CEData.of(p).setInt("wMode", 0);
+        CEData.of(p).setLong("drawAt", 0);
         CEData.of(p).setFlag("rctHeld", false);
         Selection.clear(p);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);

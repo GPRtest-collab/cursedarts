@@ -138,5 +138,11 @@
   "ability.cursedarts.shikigami": "Shikigami Volley",
   "entity.cursedarts.shikigami": "Shikigami",
   "entity.cursedarts.tidal_wave": "Tidal Wave",
-  "item.cursedarts.disaster_tides_seal": "Печать Disaster Tides"
+  "item.cursedarts.disaster_tides_seal": "Печать Disaster Tides",
+  "item.cursedarts.katana": "Катана",
+  "item.cursedarts.saya": "Ножны",
+  "key.cursedarts.weapon_ce": "Напитать оружие",
+  "hud.cursedarts.weapon_main": "Оружие: %s%%",
+  "hud.cursedarts.weapon_off": "Левая: %s%%",
+  "message.cursedarts.weapon_choke": "Оружие захлёбывается энергией"
 }

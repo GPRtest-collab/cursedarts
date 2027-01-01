@@ -1,6 +1,11 @@
 package dev.cursedarts;
 
 import dev.cursedarts.core.CEData;
+import dev.cursedarts.core.Combat;
+import dev.cursedarts.core.SayaItem;
+import dev.cursedarts.core.Weapons;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.common.util.FakePlayerFactory;
 import dev.cursedarts.core.DomainStore;
 import dev.cursedarts.core.ModContent;
 import dev.cursedarts.entity.DomainEntity;
@@ -38,11 +43,44 @@ final class SelfTest {
         tick = 100000;
     }
 
+    /** Рецепты, ножны и удар напитанным оружием. */
+    private static void weapons(ServerLevel level) {
+        for (String recipe : new String[]{"katana", "saya"}) {
+            check(level.getRecipeManager().byKey(CursedArts.id(recipe)).isPresent(), "recipe missing: " + recipe);
+        }
+        var fake = FakePlayerFactory.getMinecraft(level);
+        ItemStack katana = new ItemStack(ModContent.KATANA.get());
+        katana.setDamageValue(7);
+        fake.setItemInHand(InteractionHand.MAIN_HAND, katana);
+        fake.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModContent.SAYA.get()));
+        katana.use(level, fake, InteractionHand.MAIN_HAND);
+        check(fake.getMainHandItem().isEmpty() && SayaItem.filled(fake.getOffhandItem()), "katana was not sheathed");
+        Weapons.setCharge(fake, InteractionHand.OFF_HAND, 80);
+        fake.getOffhandItem().use(level, fake, InteractionHand.OFF_HAND);
+        check(fake.getMainHandItem().getDamageValue() == 7 && !SayaItem.filled(fake.getOffhandItem()), "katana was not drawn intact");
+        check(Weapons.charge(fake, InteractionHand.MAIN_HAND) == 80, "charge did not follow the blade");
+        fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        fake.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+
+        Zombie attacker = EntityType.ZOMBIE.create(level);
+        Zombie target = EntityType.ZOMBIE.create(level);
+        if (attacker == null || target == null) return;
+        ItemStack wooden = new ItemStack(Items.WOODEN_SWORD);
+        attacker.setItemInHand(InteractionHand.MAIN_HAND, wooden);
+        Weapons.setCharge(attacker, InteractionHand.MAIN_HAND, 100);
+        var hit = Combat.onMeleeHit(attacker, target, 4);
+        check(hit.cursed() && hit.damage() > 4, "imbued hit did not add damage");
+        check(wooden.getDamageValue() > 5, "wooden sword did not choke");
+        check(Weapons.charge(attacker, InteractionHand.MAIN_HAND) == 0, "charge was not spent");
+        CEData.of(attacker).setInt("wPierce", 0);
+    }
+
     private static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || tick > 10000) return;
         ServerLevel level = event.getServer().overworld();
         tick++;
         level.resetEmptyTime(); // без игроков сервер через 15 секунд перестаёт тикать сущности
+        if (tick == 10) weapons(level);
         if (tick == 20) {
             base = level.getSharedSpawnPos();
             level.setBlockAndUpdate(base.offset(3, 0, 0), Blocks.OAK_LOG.defaultBlockState());

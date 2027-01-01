@@ -19,6 +19,8 @@ public final class Combat {
     /** Итог ближнего удара с учётом вложенной CE. */
     public static Hit onMeleeHit(LivingEntity attacker, LivingEntity target, float damage) {
         CEData data = CEData.of(attacker);
+        boolean sneakingPlayer = attacker instanceof net.minecraft.world.entity.player.Player && attacker.isShiftKeyDown();
+        if (!sneakingPlayer && Weapons.armed(attacker)) return Weapons.hit(attacker, target, damage);
         boolean rightHanded = attacker.getMainArm() == HumanoidArm.RIGHT;
         BodyPart main = rightHanded ? BodyPart.RIGHT_ARM : BodyPart.LEFT_ARM;
         BodyPart off = rightHanded ? BodyPart.LEFT_ARM : BodyPart.RIGHT_ARM;
@@ -60,16 +62,7 @@ public final class Combat {
 
         if (spark) {
             result *= 2.5F;
-            data.setLong("zoneUntil", now + 200);
-            data.setCe(data.ce() + data.maxCe() * 0.25F);
-            Effects.blackFlash(level, hit, dir);
-            Effects.sound(target, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5F, 0.6F);
-            Effects.sound(target, SoundEvents.GENERIC_EXPLODE, 0.8F, 1.4F);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3));
-            if (attacker instanceof ServerPlayer sp) {
-                Awakening.blackFlash(sp);
-                sp.displayClientMessage(Component.translatable("message.cursedarts.spark"), true);
-            }
+            blackFlash(attacker, target, hit, dir);
         } else {
             Effects.burst(level, Effects.flame(data.color()), hit, 25, 0.25, 0.15);
             Effects.burst(level, Effects.spark(data.color()), hit, 12, 0.2, 0.35);
@@ -78,5 +71,21 @@ public final class Combat {
         }
         Net.animate(attacker, kick ? "kick" : part == BodyPart.RIGHT_ARM ? "punch_right" : "punch_left");
         return new Hit(result, true, spark);
+    }
+
+    static void blackFlash(LivingEntity attacker, LivingEntity target, net.minecraft.world.phys.Vec3 hit, net.minecraft.world.phys.Vec3 dir) {
+        CEData data = CEData.of(attacker);
+        ServerLevel level = (ServerLevel) attacker.level();
+        long now = level.getGameTime();
+        data.setLong("zoneUntil", now + 200);
+        data.setCe(data.ce() + data.maxCe() * 0.25F);
+        Effects.blackFlash(level, hit, dir);
+        Effects.sound(target, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5F, 0.6F);
+        Effects.sound(target, SoundEvents.GENERIC_EXPLODE, 0.8F, 1.4F);
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3));
+        if (attacker instanceof ServerPlayer sp) {
+            Awakening.blackFlash(sp);
+            sp.displayClientMessage(Component.translatable("message.cursedarts.spark"), true);
+        }
     }
 }

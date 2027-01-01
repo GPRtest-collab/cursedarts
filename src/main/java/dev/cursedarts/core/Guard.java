@@ -64,6 +64,18 @@ public final class Guard {
         boolean guaranteed = source.getDirectEntity() instanceof DomainEntity; // гарантированное попадание не блокируется
 
         if (data.flag("guard") && !guaranteed && attacker != null && inFront(victim, source)) {
+            if (victim.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem) {
+                float left = flash ? -1 : Weapons.bladeGuard(victim, amount, cursed);
+                if (left < 0) {
+                    breakGuard(victim);
+                    return flash ? amount * 0.8F : amount;
+                }
+                Effects.sound(victim, SoundEvents.SHIELD_BLOCK, 0.7F, 1.8F);
+                Effects.sound(victim, SoundEvents.ANVIL_LAND, 0.25F, 2.0F);
+                Effects.burst((ServerLevel) victim.level(), Effects.spark(0xFFE9A0),
+                        victim.getEyePosition().add(victim.getLookAngle().scale(0.6)).add(0, -0.3, 0), 12, 0.1, 0.35);
+                return left;
+            }
             float arms = Math.max(data.charge(BodyPart.RIGHT_ARM), data.charge(BodyPart.LEFT_ARM));
             if (flash || (cursed && arms < ARM_READY)) {
                 breakGuard(victim);
