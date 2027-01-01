@@ -3,13 +3,22 @@
   "name": "axe_chop",
   "emote": {
     "beginTick": 0,
-    "endTick": 14,
-    "stopTick": 18,
+    "endTick": 12,
+    "stopTick": 16,
     "isLoop": false,
     "returnTick": 0,
     "nsfw": false,
     "degrees": true,
     "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEOUTQUAD",
+        "head": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
       {
         "tick": 0,
         "easing": "EASEOUTQUAD",
@@ -22,25 +31,7 @@
       {
         "tick": 0,
         "easing": "EASEOUTQUAD",
-        "leftLeg": {
-          "pitch": 0,
-          "yaw": 0,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 0,
-        "easing": "EASEOUTQUAD",
         "rightArm": {
-          "pitch": 0,
-          "yaw": 0,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 0,
-        "easing": "EASEOUTQUAD",
-        "rightLeg": {
           "pitch": 0,
           "yaw": 0,
           "roll": 0
@@ -60,114 +51,105 @@
         "easing": "EASEOUTQUAD",
         "rightArm": {
           "pitch": -195,
-          "yaw": 5,
-          "roll": 5
+          "yaw": 0,
+          "roll": 10
         }
       },
       {
         "tick": 4,
         "easing": "EASEOUTQUAD",
         "leftArm": {
-          "pitch": -170,
+          "pitch": -20,
+          "yaw": 0,
+          "roll": -15
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": -9,
+          "yaw": 15,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 4,
+        "easing": "EASEOUTQUAD",
+        "head": {
+          "pitch": -6,
+          "yaw": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 6,
+        "easing": "EASEOUTQUAD",
+        "rightArm": {
+          "pitch": -70,
+          "yaw": -8,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 6,
+        "easing": "EASEOUTQUAD",
+        "leftArm": {
+          "pitch": 18,
+          "yaw": 0,
+          "roll": -12
+        }
+      },
+      {
+        "tick": 6,
+        "easing": "EASEOUTQUAD",
+        "torso": {
+          "pitch": 18,
           "yaw": -15,
           "roll": 0
         }
       },
       {
-        "tick": 4,
+        "tick": 6,
         "easing": "EASEOUTQUAD",
-        "torso": {
-          "pitch": -16,
+        "head": {
+          "pitch": 8,
           "yaw": 0,
           "roll": 0
         }
       },
       {
-        "tick": 6,
+        "tick": 9,
         "easing": "EASEOUTQUAD",
         "rightArm": {
-          "pitch": -50,
-          "yaw": -5,
+          "pitch": -35,
+          "yaw": -8,
           "roll": 0
         }
       },
       {
-        "tick": 6,
+        "tick": 9,
         "easing": "EASEOUTQUAD",
         "leftArm": {
-          "pitch": -45,
-          "yaw": 10,
-          "roll": 0
+          "pitch": 15,
+          "yaw": 0,
+          "roll": -10
         }
       },
       {
-        "tick": 6,
+        "tick": 9,
         "easing": "EASEOUTQUAD",
         "torso": {
-          "pitch": 30,
-          "yaw": 0,
+          "pitch": 14,
+          "yaw": -12,
           "roll": 0
         }
       },
       {
-        "tick": 6,
+        "tick": 9,
         "easing": "EASEOUTQUAD",
-        "rightLeg": {
-          "pitch": -25,
-          "yaw": 0,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 6,
-        "easing": "EASEOUTQUAD",
-        "leftLeg": {
-          "pitch": 20,
-          "yaw": 0,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 11,
-        "easing": "EASEOUTQUAD",
-        "rightArm": {
-          "pitch": -25,
-          "yaw": -5,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 11,
-        "easing": "EASEOUTQUAD",
-        "leftArm": {
-          "pitch": -20,
-          "yaw": 10,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 11,
-        "easing": "EASEOUTQUAD",
-        "torso": {
-          "pitch": 24,
-          "yaw": 0,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 11,
-        "easing": "EASEOUTQUAD",
-        "rightLeg": {
-          "pitch": -20,
-          "yaw": 0,
-          "roll": 0
-        }
-      },
-      {
-        "tick": 11,
-        "easing": "EASEOUTQUAD",
-        "leftLeg": {
-          "pitch": 16,
+        "head": {
+          "pitch": 6,
           "yaw": 0,
           "roll": 0
         }

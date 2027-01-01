@@ -133,8 +133,15 @@ public final class Weapons {
             if (attacker instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.cursedarts.weapon_choke"), true);
         }
         Net.animate(attacker, weapon.getItem() instanceof AxeItem ? "axe_chop"
-                : weapon.getItem() instanceof TridentItem ? "trident_thrust" : "sword_cut");
+                : weapon.getItem() instanceof TridentItem ? "trident_sweep" : combo(data) ? "sword_backhand" : "sword_cut");
         return new Combat.Hit(result, true, spark);
+    }
+
+    /** Удары мечом чередуются: сверху наискось и обратный горизонтальный. */
+    private static boolean combo(CEData data) {
+        boolean back = data.flag("backhand");
+        data.setFlag("backhand", !back);
+        return back;
     }
 
     /** Блок клинком: урон принимает на себя прочность меча. Возвращает оставшийся урон или -1, если блок пробит. */

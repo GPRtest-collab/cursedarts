@@ -94,6 +94,11 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void baked(net.minecraftforge.client.event.ModelEvent.BakingCompleted e) {
+        ShellMesh.clear(); // после смены ресурспака формы оружия читаются заново
+    }
+
+    @SubscribeEvent
     public static void particles(RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(ModContent.CE_FLAME.get(), sprites -> new CEParticle.Provider(sprites, false));
         e.registerSpriteSet(ModContent.CE_SPARK.get(), sprites -> new CEParticle.Provider(sprites, true));

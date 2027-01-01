@@ -16,7 +16,6 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -25,6 +24,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
 
 /** Та же оболочка CE, что и на конечностях, но вокруг напитанного оружия. */
 @Mod.EventBusSubscriber(modid = CursedArts.MODID, value = Dist.CLIENT)
@@ -40,9 +41,9 @@ public final class WeaponAura {
         return main ? player.getMainHandItem() : player.getOffhandItem();
     }
 
-    /** Напитанный клинок, за остриём которого тянется шлейф. */
-    static boolean blade(AbstractClientPlayer player, Net.Visual v, boolean right) {
-        return charge(player, v, right) > 0 && Weapons.blade(stack(player, right));
+    /** В этой руке напитанный предмет: шлейф за такой рукой не тянется. */
+    static boolean holds(AbstractClientPlayer player, Net.Visual v, boolean right) {
+        return charge(player, v, right) > 0 && Weapons.imbuable(stack(player, right));
     }
 
     static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -119,22 +120,27 @@ public final class WeaponAura {
         if (stack.getItem() instanceof ShieldItem) {
             pose.scale(1, -1, -1);
             box(c, pose, -6, -11, -2, 6, 11, -1, color, strength, time);
-        } else if (stack.getItem() instanceof TridentItem) {
-            pose.scale(1, -1, -1);
-            box(c, pose, -0.5F, 2, -0.5F, 0.5F, 27, 0.5F, color, strength, time);
-            box(c, pose, -2.5F, -4, -0.5F, 2.5F, 2, 0.5F, color, strength, time);
         } else {
-            // плоская модель: клинок идёт по диагонали картинки
-            pose.translate(0.5F, 0.5F, 0.5F);
-            pose.mulPose(Axis.ZP.rotationDegrees(-45));
-            if (stack.getItem() instanceof AxeItem) {
-                box(c, pose, -1.2F, -10, -0.5F, 1.2F, 2, 0.5F, color, strength, time);
-                box(c, pose, -5, 2, -0.5F, 3.5F, 9, 0.5F, color, strength, time);
-            } else {
-                box(c, pose, -1.8F, -10, -0.5F, 1.8F, 10.5F, 0.5F, color, strength, time);
+            // оболочка повторяет форму предмета: внутренний слой плотнее, внешний шире и прозрачнее
+            float pulse = Mth.sin(time * 0.9F) * 0.04F;
+            boolean trident = stack.getItem() instanceof TridentItem;
+            if (trident) pose.scale(1, -1, -1);
+            for (int layer = 0; layer < 2; layer++) {
+                int grow = layer == 0 ? 1 : 3;
+                float alpha = layer == 0 ? 0.22F + 0.28F * strength + pulse : 0.08F + 0.14F * strength - pulse;
+                List<float[]> quads = trident ? ShellMesh.trident(grow) : ShellMesh.sprite(model.getParticleIcon().contents().name(), grow);
+                emit(c, pose, quads, color, alpha);
             }
         }
         pose.popPose();
+    }
+
+    private static void emit(VertexConsumer c, PoseStack pose, List<float[]> quads, int color, float alpha) {
+        float r = (color >> 16 & 255) / 255F, g = (color >> 8 & 255) / 255F, b = (color & 255) / 255F;
+        var m = pose.last().pose();
+        for (float[] q : quads) {
+            for (int i = 0; i < 12; i += 3) c.vertex(m, q[i] / 16, q[i + 1] / 16, q[i + 2] / 16).color(r, g, b, alpha).endVertex();
+        }
     }
 
     /** Два пульсирующих слоя вокруг коробки, с теми же размерами и прозрачностью, что у рук и ног. */

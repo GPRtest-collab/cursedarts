@@ -117,12 +117,8 @@ public final class Aura {
                 else limbShell(pose, buffer, -2, 2, full ? 0 : 6, 12, v.color(), charge[i] / 100F, time);
                 pose.popPose();
                 // в интерфейсе (инвентарь) координаты не мировые, поэтому шлейф не пишем
-                if (Minecraft.getInstance().screen == null) {
+                if (Minecraft.getInstance().screen == null && !(i < 2 && WeaponAura.holds(player, v, i == 0))) {
                     sample(player.getId(), i, limbEnd(player, parts[i], i, partialTick), time, v.color(), charge[i] / 100F);
-                    // второй шлейф тянется за остриём напитанного клинка
-                    if (i < 2 && WeaponAura.blade(player, v, i == 0)) {
-                        sample(-player.getId() - 1, i, limbEnd(player, parts[i], i, partialTick, 6, -14), time, v.color(), charge[i] / 100F);
-                    }
                 }
             }
         }
@@ -130,12 +126,8 @@ public final class Aura {
 
     /** Мировая позиция кисти или стопы по повороту части модели. */
     private static Vec3 limbEnd(AbstractClientPlayer player, ModelPart part, int limb, float partialTick) {
-        return limbEnd(player, part, limb, partialTick, limb < 2 ? 9 : 11, 0);
-    }
-
-    private static Vec3 limbEnd(AbstractClientPlayer player, ModelPart part, int limb, float partialTick, float down, float forward) {
         float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
-        Vector3f tip = new Vector3f(limb == 0 ? -1 : limb == 1 ? 1 : 0, down, forward);
+        Vector3f tip = new Vector3f(limb == 0 ? -1 : limb == 1 ? 1 : 0, limb < 2 ? 9 : 11, 0);
         tip.rotateX(part.xRot).rotateY(part.yRot).rotateZ(part.zRot).add(part.x, part.y, part.z).div(16);
         tip.add(0, -1.501F, 0).mul(0.9375F);
         tip.set(-tip.x, -tip.y, tip.z).rotateY((180 - yaw) * Mth.DEG_TO_RAD);
@@ -226,13 +218,10 @@ public final class Aura {
         float swing = Mth.sin(mc.player.getAttackAnim(partial) * Mth.PI);
         for (int i = 0; i < 2; i++) {
             float charge = i == 0 ? v.right() : v.left();
-            if (charge < MIN_CHARGE) continue;
+            if (charge < MIN_CHARGE || WeaponAura.holds(mc.player, v, i == 0)) continue;
             double side = (i == 0 ? 0.55 : -0.55) * (1 - 0.6 * swing);
             Vec3 pos = mc.player.getEyePosition(partial).add(look.scale(0.9 + 0.5 * swing)).add(right.scale(side)).add(up.scale(-0.5 + 0.2 * swing));
             sample(mc.player.getId(), i, pos, time, v.color(), charge / 100F * 0.6F);
-            if (WeaponAura.blade(mc.player, v, i == 0)) {
-                sample(-mc.player.getId() - 1, i, pos.add(up.scale(0.4)).add(look.scale(0.25)), time, v.color(), charge / 100F * 0.6F);
-            }
         }
     }
 
