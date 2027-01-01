@@ -124,9 +124,7 @@ public final class ServerEvents {
             event.setCanceled(true);
             return;
         }
-        // удар иай не ждёт шкалу атаки: клинок только что выхвачен
-        boolean iai = !event.getEntity().level().isClientSide && Weapons.iaiReady(event.getEntity());
-        CEData.of(event.getEntity()).setFlag("fullSwing", iai || event.getEntity().getAttackStrengthScale(0.5F) > 0.8F);
+        CEData.of(event.getEntity()).setFlag("fullSwing", event.getEntity().getAttackStrengthScale(0.5F) > 0.8F);
     }
 
     @SubscribeEvent
@@ -141,10 +139,6 @@ public final class ServerEvents {
             if (!(attacker instanceof Player) || data.flag("fullSwing")) {
                 data.setFlag("fullSwing", false);
                 data.setInt("wPierce", 0);
-                if (Weapons.iaiReady(attacker)) { // вернуть урон, срезанный неполной шкалой атаки
-                    event.setAmount(Math.max(event.getAmount(),
-                            (float) attacker.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)));
-                }
                 Combat.Hit hit = Combat.onMeleeHit(attacker, victim, event.getAmount());
                 event.setAmount(hit.damage());
                 cursed |= hit.cursed();
@@ -256,8 +250,6 @@ public final class ServerEvents {
         CEData.of(p).setInt("spray", 0);
         CEData.of(p).setInt("surge", 0);
         SimpleDomain.reset(p);
-        CEData.of(p).setInt("wMode", 0);
-        CEData.of(p).setLong("drawAt", 0);
         CEData.of(p).setFlag("rctHeld", false);
         Selection.clear(p);
         if (!WorldSettings.get(p.server).configured && WorldSettings.canEdit(p)) Net.openSettings(p);

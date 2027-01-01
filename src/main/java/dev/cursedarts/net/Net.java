@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 
 public final class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            CursedArts.id("main"), () -> "12", "12"::equals, "12"::equals);
+            CursedArts.id("main"), () -> "13", "13"::equals, "13"::equals);
 
     public record Charge(int part, int mode) {}
     public record Action(int action, boolean sneaking) {}
@@ -40,7 +40,7 @@ public final class Net {
     public record Settings(boolean mobTechniques, boolean groundDamage, boolean realisticDeath, boolean animeStyle,
                            boolean realisticUnlock, boolean curseNames, boolean tooltips) {}
 
-    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10, SIMPLE = 11, SIMPLE_RELEASE = 12, WEAPON_ON = 13, WEAPON_OFF = 14;
+    public static final int LEAP = 0, TECHNIQUE = 1, GRAB_THROW = 2, CYCLE = 3, DOMAIN = 4, GUARD_ON = 5, GUARD_OFF = 6, TECH_RELEASE = 7, RCT_ON = 8, RCT_OFF = 9, TRAMPOLINE = 10, SIMPLE = 11, SIMPLE_RELEASE = 12;
 
     public static final int BLADE_GUARD = 20;
 
@@ -130,8 +130,6 @@ public final class Net {
             if (m.action() == GUARD_OFF) { Guard.set(p, false); return; }
             if (m.action() == GUARD_ON) { Guard.set(p, true); return; }
             if (m.action() == RCT_ON || m.action() == RCT_OFF) { Limbs.hold(p, m.action() == RCT_ON); return; }
-            if (m.action() == WEAPON_ON) { data.setInt("wMode", m.sneaking() ? -1 : 1); return; }
-            if (m.action() == WEAPON_OFF) { data.setInt("wMode", 0); return; }
             if (m.action() == SIMPLE_RELEASE) { SimpleDomain.release(p); return; }
             if (m.action() == TRAMPOLINE) { trampoline(p); return; }
             if (m.action() == TECH_RELEASE) {

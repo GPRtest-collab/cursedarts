@@ -139,10 +139,5 @@
   "entity.cursedarts.shikigami": "Shikigami",
   "entity.cursedarts.tidal_wave": "Tidal Wave",
   "item.cursedarts.disaster_tides_seal": "Disaster Tides Seal",
-  "item.cursedarts.katana": "Katana",
-  "item.cursedarts.saya": "Saya",
-  "key.cursedarts.weapon_ce": "Imbue weapon",
-  "hud.cursedarts.weapon_main": "Weapon: %s%%",
-  "hud.cursedarts.weapon_off": "Off-hand: %s%%",
   "message.cursedarts.weapon_choke": "The weapon chokes on cursed energy"
 }

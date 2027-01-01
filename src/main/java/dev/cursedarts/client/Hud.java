@@ -35,12 +35,6 @@ final class Hud {
         }
         int lost = LimbClient.mask(mc.player.getId());
         if (lost != 0) g.drawString(font, Component.translatable("hud.cursedarts.injured", Integer.bitCount(lost)), x + 104, y + 22, 0xFF5555);
-        var weapon = ClientHandler.VISUALS.get(mc.player.getId());
-        if (weapon != null) {
-            int row = y + 34;
-            if (weapon.weaponMain() > 0) g.drawString(font, Component.translatable("hud.cursedarts.weapon_main", weapon.weaponMain()), x + 104, row, d.color());
-            if (weapon.weaponOff() > 0) g.drawString(font, Component.translatable("hud.cursedarts.weapon_off", weapon.weaponOff()), x + 104, row + 10, d.color());
-        }
         part(g, font, "hud.cursedarts.left", d.left(), x, y + 10);
         part(g, font, "hud.cursedarts.right", d.right(), x, y + 22);
         part(g, font, "hud.cursedarts.legs", d.legs(), x, y + 34);

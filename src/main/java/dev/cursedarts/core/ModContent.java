@@ -105,9 +105,6 @@ public final class ModContent {
     public static final RegistryObject<Item> DISASTER_FLAMES_SEAL = seal("disaster_flames");
     public static final RegistryObject<Item> DISASTER_TIDES_SEAL = seal("disaster_tides");
 
-    public static final RegistryObject<Item> KATANA = ITEMS.register("katana", () -> new KatanaItem(new Item.Properties()));
-    public static final RegistryObject<Item> SAYA = ITEMS.register("saya", () -> new SayaItem(new Item.Properties().stacksTo(1)));
-
     private static <T extends Entity> RegistryObject<EntityType<T>> entity(String name, EntityType.EntityFactory<T> factory,
                                                                           float size, int interval, boolean save) {
         return ENTITIES.register(name, () -> {
@@ -138,10 +135,6 @@ public final class ModContent {
         ITEMS.register(bus);
         BLOCKS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.COMBAT) {
-                e.accept(KATANA);
-                e.accept(SAYA);
-            }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(BOOGIE_WOOGIE_SEAL);
                 e.accept(SHRINE_SEAL);

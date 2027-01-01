@@ -30,6 +30,8 @@ public final class Combat {
         boolean sneakKick = attacker instanceof net.minecraft.world.entity.player.Player && attacker.isShiftKeyDown();
         boolean kick = sneakKick || !attacker.onGround() && data.charge(BodyPart.LEGS) >= MIN_CHARGE;
         if (kick) part = BodyPart.LEGS;
+        // с клинком в руке бьёт клинок: пока рука не залита полностью, это обычный удар без траты заряда
+        else if (attacker instanceof net.minecraft.world.entity.player.Player && Weapons.blade(attacker.getMainHandItem())) return new Hit(damage, false, false);
         float charge = data.charge(part);
         if (sneakKick) {
             Vec3 away = target.position().subtract(attacker.position()).multiply(1, 0, 1).normalize();

@@ -34,7 +34,6 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientEvents {
     private static final int[] LAST = new int[BodyPart.values().length];
     private static boolean guarding, techniqueHeld, healing, simpleHeld;
-    private static int weaponMode;
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
@@ -63,11 +62,6 @@ public final class ClientEvents {
         if (ClientSetup.RCT.isDown() != healing) {
             healing = !healing;
             Net.toServer(new Net.Action(healing ? Net.RCT_ON : Net.RCT_OFF, sneaking));
-        }
-        int weapon = ClientSetup.WEAPON.isDown() ? (sneaking ? -1 : 1) : 0;
-        if (weapon != weaponMode) {
-            weaponMode = weapon;
-            Net.toServer(new Net.Action(weapon == 0 ? Net.WEAPON_OFF : Net.WEAPON_ON, sneaking));
         }
         trampoline(mc);
         ambientParticles(mc);

@@ -32,8 +32,6 @@ public final class ClientSetup {
     static final KeyMapping RCT = key("rct", GLFW.GLFW_KEY_H);
     static final KeyMapping SIMPLE = key("simple_domain", GLFW.GLFW_KEY_U);
 
-    static final KeyMapping WEAPON = key("weapon_ce", GLFW.GLFW_KEY_J);
-
     private static KeyMapping key(String name, int code) {
         return new KeyMapping("key.cursedarts." + name, KeyConflictContext.IN_GAME,
                 InputConstants.Type.KEYSYM, code, "key.categories.cursedarts");
@@ -52,13 +50,10 @@ public final class ClientSetup {
         e.register(DOMAIN);
         e.register(RCT);
         e.register(SIMPLE);
-        e.register(WEAPON);
     }
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
-        e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(ModContent.SAYA.get(), CursedArts.id("filled"),
-                (stack, level, entity, seed) -> dev.cursedarts.core.SayaItem.filled(stack) ? 1 : 0));
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(CursedArts.id("animation"), 1000,
                 player -> new ModifierLayer<>());
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(CursedArts.id("guard"), 900,
@@ -93,6 +88,7 @@ public final class ClientSetup {
             if (renderer != null) {
                 renderer.addLayer(new HeldBlockLayer(renderer));
                 renderer.addLayer(new Aura.Layer(renderer));
+                renderer.addLayer(new WeaponAura.Layer(renderer));
             }
         }
     }
