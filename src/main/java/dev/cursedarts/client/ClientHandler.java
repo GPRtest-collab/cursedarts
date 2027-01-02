@@ -67,7 +67,8 @@ public final class ClientHandler {
         layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(3, Ease.INOUTSINE), anim == null ? null
                 : new KeyframeAnimationPlayer(anim)
                         .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
-                        .setFirstPersonConfiguration(new FirstPersonConfiguration(true, true, false, false)));
+                        // выдох в ладонь и касание пола от первого лица не должны закрывать обзор
+                        .setFirstPersonConfiguration(new FirstPersonConfiguration(m.pose() < 8 || m.pose() > 10, true, false, false)));
     }
 
     @SuppressWarnings("unchecked")

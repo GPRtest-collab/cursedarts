@@ -127,7 +127,7 @@ public class IceFormation implements Technique {
     }
 
     /** Пол там, куда смотрит игрок: под точкой прицела. */
-    private static Vec3 aimFloor(LivingEntity user) {
+    public static Vec3 aimFloor(LivingEntity user) {
         HitResult hit = user.pick(20, 1, false);
         Vec3 at = hit.getLocation();
         if (hit instanceof BlockHitResult block && hit.getType() != HitResult.Type.MISS && block.getDirection() != Direction.UP) {
@@ -156,15 +156,6 @@ public class IceFormation implements Technique {
                 data.spend(1.2F);
                 mist(level, p, age);
             }
-        } else if (hold == SPIKE_HOLD && now % 3 == 0) { // куда вырастет шип
-            Vec3 floor = aimFloor(p);
-            if (floor != null) {
-                for (int i = 0; i < 10; i++) {
-                    double a = i * Math.PI / 5 + now * 0.1;
-                    level.sendParticles(p, ParticleTypes.SNOWFLAKE, true,
-                            floor.x + Math.cos(a) * 0.8, floor.y + 0.1, floor.z + Math.sin(a) * 0.8, 1, 0, 0, 0, 0);
-                }
-            }
         } else if (hold == FROST_HOLD && now % 4 == 0) {
             Effects.burst(level, ParticleTypes.SNOWFLAKE, p.position().add(0, 0.2, 0), 8, 0.6, 0.02);
         }
@@ -178,7 +169,7 @@ public class IceFormation implements Technique {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, user));
         double reach = wall.getType() == HitResult.Type.MISS ? CALM_RANGE : wall.getLocation().distanceTo(mouth);
         // облачко расширяется от губ
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 14; i++) {
             var r = user.getRandom();
             Vec3 v = look.add((r.nextDouble() - 0.5) * 0.35, (r.nextDouble() - 0.5) * 0.25, (r.nextDouble() - 0.5) * 0.35)
                     .normalize().scale(0.25 + r.nextDouble() * 0.2);
@@ -224,6 +215,7 @@ public class IceFormation implements Technique {
             var state = level.getBlockState(pos);
             if (!state.is(Blocks.WATER) || !state.getFluidState().isSource() || !level.isUnobstructed(ice, pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) continue;
             level.setBlockAndUpdate(pos, ice);
+            level.sendParticles(ParticleTypes.SNOWFLAKE, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 3, 0.3, 0.05, 0.3, 0.02);
             level.scheduleTick(pos.immutable(), Blocks.FROSTED_ICE, 60 + p.getRandom().nextInt(60));
         }
         // стоящего в воде по пояс поднимаем на лёд

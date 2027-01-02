@@ -50,7 +50,7 @@
         "tick": 4,
         "easing": "EASEOUTQUAD",
         "rightArm": {
-          "pitch": -125,
+          "pitch": -96,
           "yaw": -35,
           "roll": 0
         }
@@ -86,7 +86,7 @@
         "tick": 71999,
         "easing": "EASEOUTQUAD",
         "rightArm": {
-          "pitch": -125,
+          "pitch": -96,
           "yaw": -35,
           "roll": 0
         }

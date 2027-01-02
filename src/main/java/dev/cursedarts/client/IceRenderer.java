@@ -65,11 +65,79 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
         }
     }
 
+    /** Куски льда разлетаются из точки и падают. */
+    private void debris(PoseStack pose, MultiBufferSource buffer, RandomSource r, float t, int count, float spread, float lift) {
+        float shrink = Math.max(0, 1 - t / 17F);
+        for (int i = 0; i < count; i++) {
+            double angle = r.nextDouble() * Math.PI * 2;
+            float speed = spread * (0.4F + r.nextFloat()), up = lift * (0.5F + r.nextFloat());
+            float size = (0.12F + r.nextFloat() * 0.22F) * shrink;
+            pose.pushPose();
+            pose.translate(Math.cos(angle) * speed * t, Math.max(0, up * t - 0.022F * t * t), Math.sin(angle) * speed * t);
+            pose.mulPose(Axis.YP.rotationDegrees(r.nextFloat() * 360 + t * 25));
+            pose.mulPose(Axis.XP.rotationDegrees(r.nextFloat() * 360 + t * 31));
+            cube(pose, buffer, i % 2 == 0 ? Blocks.PACKED_ICE : Blocks.BLUE_ICE, 0, -size / 2, 0, size, size * 1.6F, size);
+            pose.popPose();
+        }
+    }
+
+    /** Вечная мерзлота: всё стоит строго на замёрзших блоках. */
+    private void field(IceEntity ice, float partial, float since, PoseStack pose, MultiBufferSource buffer) {
+        Vec3 here = ice.getPosition(partial);
+        var center = ice.blockPosition();
+        float radius = Math.max(1, ice.size());
+        for (var tile : ice.tiles.entrySet()) {
+            var pos = tile.getKey();
+            RandomSource r = RandomSource.create(pos.asLong() * 341873L);
+            float dist = (float) Math.sqrt(Math.pow(pos.getX() - center.getX(), 2) + Math.pow(pos.getZ() - center.getZ(), 2));
+            boolean edge = dist > radius - 1.3F, crystal = edge || r.nextInt(9) == 0;
+            pose.pushPose();
+            pose.translate(pos.getX() + 0.5 - here.x, pos.getY() + 1 - here.y, pos.getZ() + 0.5 - here.z);
+            if (ice.state() == IceEntity.BURST) {
+                if (r.nextInt(edge ? 1 : 3) == 0) debris(pose, buffer, r, since, edge ? 3 : 2, 0.05F, 0.38F);
+            } else {
+                boolean melting = ice.state() == IceEntity.MELT;
+                if (melting) { // наледь съёживается от краёв к середине
+                    float start = Math.max(0, 1 - dist / radius) * 28 + r.nextFloat() * 6;
+                    float left = Mth.clamp(1 - (since - start) / 30F, 0, 1);
+                    if (left > 0) {
+                        float w = Mth.sqrt(left);
+                        cube(pose, buffer, Blocks.ICE, 0, 0.002F, 0, w, 0.14F * left, w);
+                    }
+                }
+                if (crystal) {
+                    float up = melting ? Math.max(0, 1 - since / 26F) : Mth.clamp((ice.tickCount - tile.getValue() + partial) / 4F, 0, 1);
+                    if (up > 0) {
+                        float h = (edge ? 0.55F + r.nextFloat() * 0.55F : 0.25F + r.nextFloat() * 0.25F) * up;
+                        pose.translate((r.nextFloat() - 0.5F) * 0.35F, 0, (r.nextFloat() - 0.5F) * 0.35F);
+                        pose.mulPose(Axis.YP.rotationDegrees(r.nextFloat() * 90));
+                        pose.mulPose(Axis.XP.rotationDegrees((r.nextFloat() - 0.5F) * 20));
+                        spike(pose, buffer, h, edge ? 0.3F : 0.2F);
+                    }
+                }
+            }
+            pose.popPose();
+        }
+    }
+
     @Override
     public void render(IceEntity ice, float yaw, float partial, PoseStack pose, MultiBufferSource buffer, int light) {
         float age = ice.tickCount + partial;
         float since = ice.tickCount - ice.clientStateStart + partial;
         pose.pushPose();
+        if (ice.state() == IceEntity.BURST && ice.kind() != IceEntity.SHELL && ice.kind() != IceEntity.FIELD) {
+            RandomSource r = RandomSource.create(ice.getId() * 7919L);
+            switch (ice.kind()) {
+                case IceEntity.SPIKE -> {
+                    pose.translate(0, 1, 0);
+                    debris(pose, buffer, r, since, 26, 0.11F, 0.3F);
+                }
+                case IceEntity.RIME -> debris(pose, buffer, r, since, (int) (ice.size() * 12) + 10, 0.07F + ice.size() * 0.04F, 0.34F);
+                default -> debris(pose, buffer, r, since, 14, 0.09F, 0.2F);
+            }
+            pose.popPose();
+            return;
+        }
         switch (ice.kind()) {
             case IceEntity.SHELL -> {
                 if (ice.linked() instanceof LivingEntity target) {
@@ -101,9 +169,9 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
             case IceEntity.SPIKE -> {
                 float up = Math.min(1, age / 2.5F);
                 spike(pose, buffer, 2.4F * up, 0.75F);
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < 8; i++) {
                     pose.pushPose();
-                    pose.mulPose(Axis.YP.rotationDegrees(i * 90 + 30));
+                    pose.mulPose(Axis.YP.rotationDegrees(i * 45 + 20));
                     pose.translate(0.4, 0, 0);
                     pose.mulPose(Axis.ZP.rotationDegrees(-28));
                     spike(pose, buffer, (0.8F + i % 2 * 0.4F) * up, 0.35F);
@@ -112,35 +180,20 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
             }
             case IceEntity.SHARD -> {
                 Vec3 dir = ice.dir();
-                Entity owner = ice.state() == IceEntity.FLOATING ? ice.linked() : null;
-                if (owner != null) {
-                    float ownerYaw = Mth.rotLerp(partial, owner.yRotO, owner.getYRot());
-                    Vec3 at = IceEntity.hover(owner, owner.getPosition(partial), ownerYaw, ice.side(), age);
-                    follow(pose, ice, at.add(0, Math.sin(age * 0.15) * 0.08, 0), partial);
-                    dir = owner.getViewVector(partial);
+                boolean floating = ice.state() == IceEntity.FLOATING;
+                if (floating) { // стоит остриём вверх и кренится против движения, как будто плывёт следом
+                    double mx = ice.getX() - ice.xo, mz = ice.getZ() - ice.zo;
+                    dir = new Vec3(-mx * 1.4 + Math.sin(age * 0.07) * 0.1, 1, -mz * 1.4 + Math.cos(age * 0.09) * 0.1).normalize();
                 }
                 pose.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(dir.x, dir.z))));
                 pose.mulPose(Axis.XP.rotationDegrees(90 + (float) -Math.toDegrees(Math.asin(Mth.clamp(dir.y, -1, 1)))));
+                if (floating) pose.mulPose(Axis.YP.rotationDegrees(age * 3));
                 // середина шипа в точке сущности: воткнувшись, он входит наполовину
                 pose.translate(0, -0.7, 0);
                 spike(pose, buffer, 1.4F, 0.32F);
                 cube(pose, buffer, Blocks.PACKED_ICE, 0, -0.25F, 0, 0.18F, 0.25F, 0.18F);
             }
-            default -> {
-                float radius = ice.size();
-                RandomSource r = RandomSource.create(ice.getId() * 132897987541L);
-                int count = (int) (radius * 7) + 4;
-                for (int i = 0; i < count; i++) {
-                    double angle = i * Math.PI * 2 / count + r.nextDouble() * 0.2;
-                    float h = 0.35F + r.nextFloat() * 0.6F;
-                    pose.pushPose();
-                    pose.translate(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
-                    pose.mulPose(Axis.YP.rotationDegrees((float) -Math.toDegrees(angle)));
-                    pose.mulPose(Axis.ZP.rotationDegrees(-20 - r.nextFloat() * 20)); // наклон наружу
-                    spike(pose, buffer, h, 0.28F);
-                    pose.popPose();
-                }
-            }
+            default -> field(ice, partial, since, pose, buffer);
         }
         pose.popPose();
     }

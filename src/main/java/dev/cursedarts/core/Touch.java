@@ -54,7 +54,9 @@ public final class Touch {
         if (type.equals("ice_formation")) {
             Vec3 away = target.position().subtract(attacker.position()).multiply(1, 0, 1).normalize();
             target.knockback(1.2, -away.x, -away.z);
-            Frost.breakEffect(level, center, 25, 0.3);
+            Frost.breakEffect(level, center, 40, 0.35);
+            Effects.airRing(level, center, away, 1.6F);
+            Effects.burst(level, ParticleTypes.SNOWFLAKE, center, 30, 0.1, 0.25);
             if (attacker.getRandom().nextFloat() < 0.3F) Frost.freeze(target, attacker);
             return 3;
         }

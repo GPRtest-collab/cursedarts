@@ -149,36 +149,49 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void volcanoPreview(net.minecraftforge.client.event.RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.player == null
-                || ClientHandler.POSES.getOrDefault(mc.player.getId(), 0) != 5) return;
-        if (!(mc.player.pick(24, e.getPartialTick(), false) instanceof net.minecraft.world.phys.BlockHitResult hit)
-                || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return;
-        var at = hit.getLocation().subtract(e.getCamera().getPosition());
+        if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.player == null) return;
+        int held = ClientHandler.POSES.getOrDefault(mc.player.getId(), 0);
+        boolean ice = held == 9; // Ice Spike: тот же квадрат, только бело-голубой
+        if (held != 5 && !ice) return;
+        net.minecraft.world.phys.Vec3 spot;
+        net.minecraft.core.Direction face = net.minecraft.core.Direction.UP;
+        if (ice) {
+            spot = dev.cursedarts.technique.IceFormation.aimFloor(mc.player);
+            if (spot == null) return;
+        } else {
+            if (!(mc.player.pick(24, e.getPartialTick(), false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+                    || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return;
+            spot = hit.getLocation();
+            face = hit.getDirection();
+        }
+        var at = spot.subtract(e.getCamera().getPosition());
         var buffers = mc.renderBuffers().bufferSource();
         var pose = e.getPoseStack();
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
-        pose.mulPose(hit.getDirection().getRotation()); // ось Y смотрит от поверхности
+        pose.mulPose(face.getRotation()); // ось Y смотрит от поверхности
         var c = buffers.getBuffer(BoltRenderType.SHELL);
         var m = pose.last().pose();
-        float outer = 0.7F, inner = 0.58F; // основание жерла 1.4 блока
+        float outer = 0.7F, inner = 0.58F; // основание 1.4 блока
         float pulse = 0.75F + net.minecraft.util.Mth.sin((mc.player.tickCount + e.getPartialTick()) * 0.35F) * 0.2F;
-        flat(c, m, -outer, -outer, outer, -inner, 0.02F, pulse);
-        flat(c, m, -outer, inner, outer, outer, 0.02F, pulse);
-        flat(c, m, -outer, -inner, -inner, inner, 0.02F, pulse);
-        flat(c, m, inner, -inner, outer, inner, 0.02F, pulse);
-        flat(c, m, -inner, -inner, inner, inner, 0.015F, 0.18F);
-        flat(c, m, -0.22F, -0.22F, 0.22F, 0.22F, 0.025F, pulse);
+        int rim = ice ? 0x66C8FF : 0xFF730D, core = ice ? 0xF4FCFF : 0xFF730D;
+        flat(c, m, -outer, -outer, outer, -inner, 0.02F, rim, pulse);
+        flat(c, m, -outer, inner, outer, outer, 0.02F, rim, pulse);
+        flat(c, m, -outer, -inner, -inner, inner, 0.02F, rim, pulse);
+        flat(c, m, inner, -inner, outer, inner, 0.02F, rim, pulse);
+        flat(c, m, -inner, -inner, inner, inner, 0.015F, rim, 0.18F);
+        flat(c, m, -0.22F, -0.22F, 0.22F, 0.22F, 0.025F, core, pulse);
         pose.popPose();
         buffers.endBatch(BoltRenderType.SHELL);
     }
 
     private static void flat(com.mojang.blaze3d.vertex.VertexConsumer c, org.joml.Matrix4f m,
-                             float x0, float z0, float x1, float z1, float y, float alpha) {
-        c.vertex(m, x0, y, z0).color(1F, 0.45F, 0.05F, alpha).endVertex();
-        c.vertex(m, x0, y, z1).color(1F, 0.45F, 0.05F, alpha).endVertex();
-        c.vertex(m, x1, y, z1).color(1F, 0.45F, 0.05F, alpha).endVertex();
-        c.vertex(m, x1, y, z0).color(1F, 0.45F, 0.05F, alpha).endVertex();
+                             float x0, float z0, float x1, float z1, float y, int rgb, float alpha) {
+        float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
+        c.vertex(m, x0, y, z0).color(r, g, b, alpha).endVertex();
+        c.vertex(m, x0, y, z1).color(r, g, b, alpha).endVertex();
+        c.vertex(m, x1, y, z1).color(r, g, b, alpha).endVertex();
+        c.vertex(m, x1, y, z0).color(r, g, b, alpha).endVertex();
     }
 
     /** Круг простой территории игрока: готовый или ещё раскрывающийся. */

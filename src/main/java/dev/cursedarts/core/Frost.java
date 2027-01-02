@@ -62,7 +62,29 @@ public final class Frost {
     public static void shatter(LivingEntity e) {
         release(e);
         breakEffect((ServerLevel) e.level(), e.position().add(0, e.getBbHeight() * 0.5, 0), 50, 0.4);
+        impact((ServerLevel) e.level(), e.position(), 1.6, 0.3F);
         if (e instanceof ServerPlayer p && !p.isCreative() && p.getRandom().nextFloat() < SEVER_CHANCE) Limbs.sever(p);
+    }
+
+    /** Удар мороза о землю: кольцо воздуха, разлетающаяся крошка, пар и толчок камеры. */
+    public static void impact(ServerLevel level, Vec3 at, double radius, float shake) {
+        Effects.airRing(level, at.add(0, 0.15, 0), new Vec3(0, 1, 0), (float) radius);
+        var chips = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLUE_ICE.defaultBlockState());
+        int points = (int) (radius * 10) + 10;
+        for (int i = 0; i < points; i++) {
+            double a = i * Math.PI * 2 / points, x = Math.cos(a), z = Math.sin(a);
+            // count = 0: вместо разброса задаётся скорость наружу
+            level.sendParticles(ParticleTypes.SNOWFLAKE, at.x + x * 0.4, at.y + 0.15, at.z + z * 0.4, 0, x, 0.15, z, radius * 0.12);
+            if (i % 2 == 0) level.sendParticles(ParticleTypes.CLOUD, at.x + x * 0.3, at.y + 0.1, at.z + z * 0.3, 0, x, 0.05, z, radius * 0.08);
+            level.sendParticles(chips, at.x + x * radius * 0.6, at.y + 0.1, at.z + z * radius * 0.6, 2, 0.1, 0.1, 0.1, 0.2);
+        }
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_HURT_FREEZE, net.minecraft.sounds.SoundSource.PLAYERS, 1.6F, 0.6F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 1.6F, 0.5F);
+        if (shake <= 0) return;
+        for (ServerPlayer p : level.players()) {
+            double d = p.position().distanceTo(at);
+            if (d < 16) dev.cursedarts.net.Net.shake(p, (float) (shake * (1 - d / 16)), 10);
+        }
     }
 
     /** Осколки и звон ломающегося льда. */
