@@ -2,6 +2,9 @@ package dev.cursedarts;
 
 import dev.cursedarts.core.CEData;
 import dev.cursedarts.core.Combat;
+import dev.cursedarts.core.Frost;
+import dev.cursedarts.entity.IceEntity;
+import net.minecraft.world.entity.LivingEntity;
 import dev.cursedarts.core.Weapons;
 import net.minecraft.world.InteractionHand;
 import dev.cursedarts.core.DomainStore;
@@ -62,12 +65,50 @@ final class SelfTest {
         CEData.of(attacker).setInt("wPierce", 0);
     }
 
+    private static LivingEntity frozen;
+
+    /** Заморозка выключает моба и сама проходит. */
+    private static void ice(ServerLevel level) {
+        Zombie target = EntityType.ZOMBIE.spawn(level, base.offset(12, 1, 12), MobSpawnType.COMMAND);
+        check(target != null, "no zombie to freeze");
+        if (target == null) return;
+        target.setInvulnerable(true);
+        Frost.freeze(target, null);
+        check(Frost.frozen(target) && target.isNoAi(), "zombie was not frozen");
+        frozen = target;
+    }
+
+    /** Вечная мерзлота заменяет пол и всё возвращает. */
+    private static void field(ServerLevel level) {
+        Zombie caster = EntityType.ZOMBIE.spawn(level, base, MobSpawnType.COMMAND);
+        if (caster == null) return;
+        caster.setNoAi(true);
+        caster.setInvulnerable(true);
+        IceEntity.field(level, caster, 5);
+    }
+
+    private static void afterField(ServerLevel level) {
+        if (tick == 790) {
+            check(!DomainStore.get(level).domains().isEmpty(), "permafrost placed no ice");
+            check(frozen != null && !Frost.frozen(frozen) && !((Zombie) frozen).isNoAi(), "zombie stayed frozen");
+        } else if (tick == 900) {
+            check(DomainStore.get(level).domains().isEmpty(), "permafrost left ice behind");
+            if (tick < 100000) {
+                LOG.info("CURSEDARTS SELFTEST OK");
+                tick = 100000;
+            }
+        }
+    }
+
     private static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || tick > 10000) return;
         ServerLevel level = event.getServer().overworld();
         tick++;
         level.resetEmptyTime(); // без игроков сервер через 15 секунд перестаёт тикать сущности
         if (tick == 10) weapons(level);
+        if (tick == 745) ice(level);
+        if (tick == 746 && tick < 100000) { field(level); return; }
+        if (tick > 746 && tick < 100000) { afterField(level); return; }
         if (tick == 20) {
             base = level.getSharedSpawnPos();
             level.setBlockAndUpdate(base.offset(3, 0, 0), Blocks.OAK_LOG.defaultBlockState());
@@ -217,10 +258,6 @@ final class SelfTest {
             check(DomainStore.get(level).domains().isEmpty(), "store is not empty after clash");
             var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(32));
             check(drops.isEmpty(), "terrain was duplicated as items: " + drops.stream().map(d -> d.getItem().toString()).limit(5).toList());
-            if (tick < 100000) {
-                LOG.info("CURSEDARTS SELFTEST OK");
-                tick = 100000;
-            }
         }
     }
 }

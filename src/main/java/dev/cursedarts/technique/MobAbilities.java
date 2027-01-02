@@ -29,13 +29,15 @@ public final class MobAbilities {
         double blood = allowed ? CEConfig.MOB_BLOOD_CHANCE.get() : 0;
         double flames = allowed ? CEConfig.MOB_FLAMES_CHANCE.get() : 0;
         double tides = allowed ? CEConfig.MOB_TIDES_CHANCE.get() : 0;
+        double frost = allowed ? CEConfig.MOB_ICE_CHANCE.get() : 0;
         if (r < shrine) data.setTechnique("shrine");
         else if (r < shrine + gamble) data.setTechnique("idle_death_gamble");
         else if (r < shrine + gamble + boogie) data.setTechnique("boogie_woogie");
         else if (r < shrine + gamble + boogie + blood) data.setTechnique("blood_manipulation");
         else if (r < shrine + gamble + boogie + blood + flames) data.setTechnique("disaster_flames");
         else if (r < shrine + gamble + boogie + blood + flames + tides) data.setTechnique("disaster_tides");
-        else if (r >= shrine + gamble + boogie + blood + flames + tides + CEConfig.MOB_CURSE_CHANCE.get()) return;
+        else if (r < shrine + gamble + boogie + blood + flames + tides + frost) data.setTechnique("ice_formation");
+        else if (r >= shrine + gamble + boogie + blood + flames + tides + frost + CEConfig.MOB_CURSE_CHANCE.get()) return;
         data.setFlag("reinforced", true);
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
@@ -65,7 +67,7 @@ public final class MobAbilities {
         String id = data.technique();
         if (!id.isEmpty() && mob.getServer() != null && !WorldSettings.get(mob.getServer()).mobTechniques) id = "";
         boolean reinforced = data.flag("reinforced") || !id.isEmpty();
-        if (!reinforced) return;
+        if (!reinforced || Frost.frozen(mob)) return;
         ServerLevel level = (ServerLevel) mob.level();
         long now = level.getGameTime();
         if (now % 20 == 0) name(mob, data);

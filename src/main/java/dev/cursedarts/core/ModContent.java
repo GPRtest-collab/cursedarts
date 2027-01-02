@@ -55,6 +55,7 @@ public final class ModContent {
     public static final RegistryObject<Block> SEA_SKY = scenery("sea_sky", 8);
     public static final RegistryObject<Block> SEA_CLOUD = scenery("sea_cloud", 8);
     public static final RegistryObject<Block> SEA_TRUNK = scenery("sea_trunk", 0);
+    public static final RegistryObject<Block> PERMA_ICE = scenery("perma_ice", 0);
     public static final RegistryObject<Block> SEA_LEAVES = BLOCKS.register("sea_leaves",
             () -> new DomainBarrierBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
                     .sound(SoundType.GRASS).noOcclusion().isValidSpawn((s, l, p, t) -> false).pushReaction(PushReaction.BLOCK)));
@@ -69,6 +70,8 @@ public final class ModContent {
             return new DomainBarrierBlock(props);
         });
     }
+
+    public static final RegistryObject<EntityType<IceEntity>> ICE = entity("ice", IceEntity::new, 0.3F, 1, false);
 
     public static final RegistryObject<EntityType<SeveredLimbEntity>> SEVERED_LIMB =
             entity("severed_limb", SeveredLimbEntity::new, 0.3F, 2, false);
@@ -104,6 +107,7 @@ public final class ModContent {
     public static final RegistryObject<Item> BLOOD_MANIPULATION_SEAL = seal("blood_manipulation");
     public static final RegistryObject<Item> DISASTER_FLAMES_SEAL = seal("disaster_flames");
     public static final RegistryObject<Item> DISASTER_TIDES_SEAL = seal("disaster_tides");
+    public static final RegistryObject<Item> ICE_FORMATION_SEAL = seal("ice_formation");
 
     private static <T extends Entity> RegistryObject<EntityType<T>> entity(String name, EntityType.EntityFactory<T> factory,
                                                                           float size, int interval, boolean save) {
@@ -142,6 +146,7 @@ public final class ModContent {
                 e.accept(BLOOD_MANIPULATION_SEAL);
                 e.accept(DISASTER_FLAMES_SEAL);
                 e.accept(DISASTER_TIDES_SEAL);
+                e.accept(ICE_FORMATION_SEAL);
             }
         });
     }

@@ -89,6 +89,7 @@ public final class ServerEvents {
         if (player.isOnFire() && "disaster_flames".equals(data.technique())) player.clearFire();
         dev.cursedarts.technique.BloodManipulation.tick(player);
         dev.cursedarts.technique.DisasterTides.tick(player);
+        dev.cursedarts.technique.IceFormation.tick(player);
         walkOnWater(player);
         if (now % 5 == 0) Selection.prune(player);
         if (now % 2 == 0) {
@@ -133,6 +134,7 @@ public final class ServerEvents {
         if (victim.level().isClientSide) return;
         boolean cursed = Guard.isCursedDamage(event.getSource());
         boolean flash = false;
+        boolean wasFrozen = Frost.frozen(victim); // лёд от этого же удара не должен тут же разбиться
         if (event.getSource().getDirectEntity() instanceof LivingEntity attacker
                 && (event.getSource().is(DamageTypes.PLAYER_ATTACK) || event.getSource().is(DamageTypes.MOB_ATTACK))) {
             CEData data = CEData.of(attacker);
@@ -151,6 +153,7 @@ public final class ServerEvents {
                 }
             }
         }
+        if (cursed && wasFrozen) Frost.shatter(victim);
         event.setAmount(Guard.defend(victim, event.getSource(), event.getAmount(), cursed, flash));
         // рассечение проходит даже сквозь полный блок
         if (event.getAmount() <= 0 && event.getSource().getDirectEntity() instanceof LivingEntity cutter) {

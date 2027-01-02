@@ -41,6 +41,17 @@ public final class Limbs {
     public static void sever(ServerPlayer p) {
         List<Integer> whole = new ArrayList<>();
         for (int i = 0; i < 4; i++) if (!lost(p, i)) whole.add(i);
+        sever(p, whole);
+    }
+
+    /** Отрубает одну из ещё целых рук. */
+    public static void severArm(ServerPlayer p) {
+        List<Integer> arms = new ArrayList<>();
+        for (int i = RIGHT_ARM; i <= LEFT_ARM; i++) if (!lost(p, i)) arms.add(i);
+        sever(p, arms);
+    }
+
+    private static void sever(ServerPlayer p, List<Integer> whole) {
         if (whole.isEmpty()) return;
         int limb = whole.get(p.getRandom().nextInt(whole.size()));
         CEData data = CEData.of(p);

@@ -25,13 +25,13 @@ public final class Guard {
     private static final float ARM_READY = 15;
 
     public static boolean ceLocked(LivingEntity e) {
-        return e.level().getGameTime() < CEData.of(e).getLong("ceLockUntil");
+        return e.level().getGameTime() < CEData.of(e).getLong("ceLockUntil") || Frost.frozen(e);
     }
 
     public static void set(ServerPlayer p, boolean on) {
         CEData data = CEData.of(p);
         data.setFlag("guardHeld", on);
-        boolean active = on && p.level().getGameTime() >= data.getLong("guardLockUntil") && !data.holdingBlock();
+        boolean active = on && p.level().getGameTime() >= data.getLong("guardLockUntil") && !data.holdingBlock() && !Frost.frozen(p);
         if (data.flag("guard") != active) {
             data.setFlag("guard", active);
             Net.syncVisual(p);
@@ -51,6 +51,7 @@ public final class Guard {
                 || direct instanceof PachinkoBallEntity || direct instanceof DoorsEntity
                 || direct instanceof dev.cursedarts.entity.BloodOrbEntity || direct instanceof dev.cursedarts.entity.BloodBeamEntity
                 || direct instanceof dev.cursedarts.entity.BloodDiscEntity
+                || direct instanceof dev.cursedarts.entity.IceEntity
                 || direct instanceof dev.cursedarts.entity.EmberEntity || direct instanceof dev.cursedarts.entity.MeteorEntity
                 || direct instanceof InfusedBlockEntity block && block.infused()
                 || source.is(DamageTypes.INDIRECT_MAGIC) && direct instanceof LivingEntity living

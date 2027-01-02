@@ -46,7 +46,7 @@ public final class Awakening {
         float roll = p.getRandom().nextFloat();
         String id = roll < 0.24F ? "boogie_woogie" : roll < 0.45F ? "blood_manipulation"
                 : roll < 0.65F ? "idle_death_gamble" : roll < 0.79F ? "disaster_flames"
-                : roll < 0.92F ? "disaster_tides" : "shrine";
+                : roll < 0.86F ? "disaster_tides" : roll < 0.93F ? "ice_formation" : "shrine";
         data.setTechnique(id);
         data.setInt("ability", 0);
         data.setCe(data.maxCe());

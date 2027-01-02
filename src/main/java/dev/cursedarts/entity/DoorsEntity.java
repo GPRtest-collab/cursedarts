@@ -41,6 +41,8 @@ public class DoorsEntity extends VisualEntity {
     private UUID owner;
     private int stateAge;
     private boolean hit;
+    /** Двери моба: тик, на котором они захлопнутся сами (0 у игрока). */
+    private int autoSlam;
     private float damage;
     /** Клиент: с какого тика идёт текущее состояние. */
     public int clientStateStart = 0;
@@ -56,6 +58,13 @@ public class DoorsEntity extends VisualEntity {
         level.addFreshEntity(d);
         level.playSound(null, d.getX(), d.getY(), d.getZ(), SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 1.5F, 0.7F);
         return d;
+    }
+
+    /** Моб ничего не удерживает: двери встают вокруг цели и через полсекунды захлопываются. */
+    public static void trap(ServerLevel level, LivingEntity owner, LivingEntity target) {
+        DoorsEntity d = spawn(level, owner, false);
+        d.setPos(target.position());
+        d.autoSlam = 10;
     }
 
     public float facing() { return entityData.get(FACING); }
@@ -123,7 +132,9 @@ public class DoorsEntity extends VisualEntity {
         stateAge++;
         switch (state()) {
             case AIM -> {
-                if (CEData.of(master).getInt("hold") != 3 && tickCount > 1) discard();
+                if (autoSlam > 0) {
+                    if (tickCount >= autoSlam) slam(10);
+                } else if (CEData.of(master).getInt("hold") != 3 && tickCount > 1) discard();
                 else follow(master);
             }
             case SLAM -> {

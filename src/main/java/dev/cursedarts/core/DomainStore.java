@@ -115,6 +115,15 @@ public final class DomainStore extends SavedData {
         }
     }
 
+    /** Возвращает один блок: вечная мерзлота тает по частям. */
+    public void restoreAt(ServerLevel level, UUID domain, BlockPos pos) {
+        Entry e = hidden.get(pos);
+        if (e == null || !e.domain().equals(domain)) return;
+        level.setBlock(pos, e.state(), FLAGS);
+        hidden.remove(pos);
+        setDirty();
+    }
+
     public void restoreAll(ServerLevel level) {
         for (UUID id : domains()) restore(level, id);
     }

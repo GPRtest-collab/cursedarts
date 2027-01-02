@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "cursedarts:item/ice_formation_seal"
+  }
+}

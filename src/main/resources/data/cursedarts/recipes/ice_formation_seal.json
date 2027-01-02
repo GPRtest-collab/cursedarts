@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "GPG",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:snowball"
+    },
+    "G": {
+      "item": "minecraft:quartz"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "item": "cursedarts:ice_formation_seal"
+  }
+}

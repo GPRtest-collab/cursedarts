@@ -10,15 +10,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** Переключатели ударов: разрезы у Shrine и жар у Disaster Flames. */
+/** Переключатели ударов: разрезы Shrine, жар Disaster Flames и холод Ice Formation. */
 public final class Touch {
     private static final float COST = 15;
 
-    /** "shrine", "disaster_flames" или пусто, если переключатель выключен. */
+    /** "shrine", "disaster_flames", "ice_formation" или пусто, если переключатель выключен. */
     public static String active(LivingEntity e) {
         CEData data = CEData.of(e);
         String on = data.technique();
-        return data.flag("touch") && (on.equals("shrine") || on.equals("disaster_flames")) ? on : "";
+        return data.flag("touch") && (on.equals("shrine") || on.equals("disaster_flames") || on.equals("ice_formation")) ? on : "";
     }
 
     public static void toggle(ServerPlayer p) {
@@ -50,6 +50,13 @@ public final class Touch {
             }
             Effects.sound(target, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 1.7F);
             return 5;
+        }
+        if (type.equals("ice_formation")) {
+            Vec3 away = target.position().subtract(attacker.position()).multiply(1, 0, 1).normalize();
+            target.knockback(1.2, -away.x, -away.z);
+            Frost.breakEffect(level, center, 25, 0.3);
+            if (attacker.getRandom().nextFloat() < 0.3F) Frost.freeze(target, attacker);
+            return 3;
         }
         target.setSecondsOnFire(5);
         Effects.burst(level, ParticleTypes.FLAME, center, 25, 0.25, 0.1);

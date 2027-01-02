@@ -1,7 +1,14 @@
 package dev.cursedarts.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import dev.cursedarts.entity.ShikigamiEntity;
 import dev.cursedarts.entity.WaveEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -76,15 +83,55 @@ final class WaterRenderers {
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(-wave.getYRot()));
             pose.translate(0, 0, age * 0.5F);
-            for (int i = 0; i < 7; i++) {
-                float x = (i - 3) * 0.72F;
-                float h = (2.3F - Math.abs(i - 3) * 0.2F + Mth.sin(age * 1.1F + i * 1.9F) * 0.3F) * grow;
-                block(blocks, pose, buffer, Blocks.BLUE_STAINED_GLASS, light, x, 0, -0.2F, 0.72F, h * 0.75F, 0.8F);
-                block(blocks, pose, buffer, Blocks.LIGHT_BLUE_STAINED_GLASS, light, x, 0, 0.35F, 0.7F, h, 0.45F);
-                block(blocks, pose, buffer, Blocks.WHITE_STAINED_GLASS, light, x, h - 0.1F, 0.6F, 0.7F, 0.28F * grow, 0.5F);
-                block(blocks, pose, buffer, Blocks.BLUE_STAINED_GLASS, light, x, 0, -0.9F, 0.7F, h * 0.35F, 0.7F);
-            }
+            water(wave, pose, buffer, age, grow, light);
             pose.popPose();
+        }
+
+        /** Одно тело воды с настоящей анимированной текстурой: рисуются только наружные грани. */
+        private static void water(WaveEntity wave, PoseStack pose, MultiBufferSource buffer, float age, float grow, int light) {
+            var fluid = IClientFluidTypeExtensions.of(Fluids.WATER);
+            TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(fluid.getStillTexture());
+            int color = BiomeColors.getAverageWaterColor(wave.level(), wave.blockPosition());
+            VertexConsumer c = buffer.getBuffer(RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS));
+            float[] depth = {-1.25F, -0.55F, 0.15F, 0.6F, 0.95F};
+            float[] profile = {0.35F, 0.75F, 1.0F, 0.8F}; // задний скат, тело, гребень, завиток
+            int width = 7;
+            float[][] h = new float[width][4];
+            for (int i = 0; i < width; i++) {
+                float top = (2.3F - Math.abs(i - 3) * 0.2F + Mth.sin(age * 1.1F + i * 1.9F) * 0.3F) * grow;
+                for (int j = 0; j < 4; j++) h[i][j] = top * profile[j];
+            }
+            for (int i = 0; i < width; i++) {
+                float x0 = (i - 3.5F) * 0.72F, x1 = x0 + 0.72F;
+                for (int j = 0; j < 4; j++) {
+                    float z0 = depth[j], z1 = depth[j + 1], top = h[i][j];
+                    boolean foam = j >= 2;
+                    int tint = foam && j == 3 ? 0xE8F4FF : color;
+                    // верх
+                    quad(c, pose, sprite, tint, light, 0, 1, 0, x0, top, z0, x0, top, z1, x1, top, z1, x1, top, z0, x1 - x0, z1 - z0);
+                    // грани только там, где сосед ниже
+                    float back = j == 0 ? 0 : h[i][j - 1], front = j == 3 ? 0 : h[i][j + 1];
+                    float left = i == 0 ? 0 : h[i - 1][j], right = i == width - 1 ? 0 : h[i + 1][j];
+                    if (back < top) quad(c, pose, sprite, color, light, 0, 0, -1, x0, top, z0, x1, top, z0, x1, back, z0, x0, back, z0, x1 - x0, top - back);
+                    if (front < top) quad(c, pose, sprite, color, light, 0, 0, 1, x1, top, z1, x0, top, z1, x0, front, z1, x1, front, z1, x1 - x0, top - front);
+                    if (left < top) quad(c, pose, sprite, color, light, -1, 0, 0, x0, top, z1, x0, top, z0, x0, left, z0, x0, left, z1, z1 - z0, top - left);
+                    if (right < top) quad(c, pose, sprite, color, light, 1, 0, 0, x1, top, z0, x1, top, z1, x1, right, z1, x1, right, z0, z1 - z0, top - right);
+                }
+            }
+        }
+
+        private static void quad(VertexConsumer c, PoseStack pose, TextureAtlasSprite sprite, int color, int light, float nx, float ny, float nz,
+                                 float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz,
+                                 float dx, float dy, float dz, float w, float h) {
+            float u0 = sprite.getU(0), v0 = sprite.getV(0);
+            float u1 = sprite.getU(16 * Math.min(1, w)), v1 = sprite.getV(16 * Math.min(1, h / 2));
+            float r = (color >> 16 & 255) / 255F, g = (color >> 8 & 255) / 255F, b = (color & 255) / 255F;
+            float[][] v = {{ax, ay, az, u0, v0}, {bx, by, bz, u1, v0}, {cx, cy, cz, u1, v1}, {dx, dy, dz, u0, v1}};
+            var last = pose.last();
+            for (float[] p : v) {
+                c.vertex(last.pose(), p[0], p[1], p[2]).color(r, g, b, 0.85F).uv(p[3], p[4])
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(last.normal(), nx, ny, nz).endVertex();
+            }
         }
 
         @Override

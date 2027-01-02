@@ -139,5 +139,18 @@
   "entity.cursedarts.shikigami": "Shikigami",
   "entity.cursedarts.tidal_wave": "Tidal Wave",
   "item.cursedarts.disaster_tides_seal": "Печать Disaster Tides",
-  "message.cursedarts.weapon_choke": "Оружие захлёбывается энергией"
+  "message.cursedarts.weapon_choke": "Оружие захлёбывается энергией",
+  "technique.cursedarts.ice_formation": "Ice Formation",
+  "ability.cursedarts.frost_step": "Frost Step",
+  "ability.cursedarts.frost_calm": "Frost Calm",
+  "ability.cursedarts.ice_spike": "Ice Spike",
+  "ability.cursedarts.ice_strike": "Ice Strike",
+  "ability.cursedarts.permafrost": "Permafrost",
+  "ability.cursedarts.cold_touch": "Cold Touch",
+  "entity.cursedarts.ice": "Ice",
+  "item.cursedarts.ice_formation_seal": "Печать Ice Formation",
+  "message.cursedarts.frost_step_on": "Frost Step: §aвключён",
+  "message.cursedarts.frost_step_off": "Frost Step: §cвыключен",
+  "message.cursedarts.need_right_arm": "Нужна CE в правой руке",
+  "message.cursedarts.need_floor": "Нужно касаться пола"
 }

@@ -139,5 +139,18 @@
   "entity.cursedarts.shikigami": "Shikigami",
   "entity.cursedarts.tidal_wave": "Tidal Wave",
   "item.cursedarts.disaster_tides_seal": "Disaster Tides Seal",
-  "message.cursedarts.weapon_choke": "The weapon chokes on cursed energy"
+  "message.cursedarts.weapon_choke": "The weapon chokes on cursed energy",
+  "technique.cursedarts.ice_formation": "Ice Formation",
+  "ability.cursedarts.frost_step": "Frost Step",
+  "ability.cursedarts.frost_calm": "Frost Calm",
+  "ability.cursedarts.ice_spike": "Ice Spike",
+  "ability.cursedarts.ice_strike": "Ice Strike",
+  "ability.cursedarts.permafrost": "Permafrost",
+  "ability.cursedarts.cold_touch": "Cold Touch",
+  "entity.cursedarts.ice": "Ice",
+  "item.cursedarts.ice_formation_seal": "Ice Formation Seal",
+  "message.cursedarts.frost_step_on": "Frost Step: §aon",
+  "message.cursedarts.frost_step_off": "Frost Step: §coff",
+  "message.cursedarts.need_right_arm": "Your right arm needs cursed energy",
+  "message.cursedarts.need_floor": "You need solid floor"
 }

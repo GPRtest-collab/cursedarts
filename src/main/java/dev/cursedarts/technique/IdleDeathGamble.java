@@ -137,7 +137,12 @@ public class IdleDeathGamble implements Technique {
     public void useByMob(Mob mob, LivingEntity target) {
         ServerLevel level = (ServerLevel) mob.level();
         Vec3 to = target.getBoundingBox().getCenter().subtract(mob.getEyePosition());
-        balls(level, mob, to);
-        Net.animate(mob, "punch_right");
+        if (mob.getRandom().nextFloat() < 0.35F && to.length() < 12) {
+            DoorsEntity.trap(level, mob, target);
+            Net.animate(mob, "doors_clap");
+        } else {
+            balls(level, mob, to);
+            Net.animate(mob, "punch_right");
+        }
     }
 }

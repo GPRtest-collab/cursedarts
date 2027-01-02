@@ -49,6 +49,11 @@ public final class LimbEvents {
     public static void onDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.isCreative()) return;
         if (event.getAmount() < 2 || event.getAmount() >= p.getHealth()) return;
+        if (event.getSource().getDirectEntity() instanceof dev.cursedarts.entity.BloodBeamEntity beam) {
+            // сильный выстрел Piercing Blood может оторвать руку
+            if (!beam.stream() && p.getRandom().nextFloat() < 0.25F) Limbs.severArm(p);
+            return;
+        }
         float chance = chance(event.getSource());
         if (chance <= 0) return;
         CEData data = CEData.of(p);

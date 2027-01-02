@@ -60,6 +60,7 @@ public final class ClientHandler {
                 .getPlayerAssociatedData(player).get(CursedArts.id("guard"));
         if (layer == null) return;
         String name = m.pose() == 1 ? "guard" : m.pose() == Net.BLADE_GUARD ? "blade_guard" : m.pose() == 2 ? "bow_hold" : m.pose() == 3 ? "doors_hold" : m.pose() == 4 ? "pierce_hold"
+                : m.pose() == 8 ? "calm_hold" : m.pose() == 9 || m.pose() == 10 ? "floor_hold"
                 : m.pose() == 5 ? "volcano_hold" : m.pose() == 6 ? "meteor_hold" : null;
         KeyframeAnimation anim = name == null ? null : PlayerAnimationRegistry.getAnimation(CursedArts.id(name));
         POSES.put(m.entity(), m.pose());
