@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
@@ -64,6 +65,7 @@ public class IceFormation implements Technique {
                 if (now < data.getLong("ice_cd_calm")) return;
                 if (data.ce() < 10) { say(player, "no_ce"); return; }
                 data.setInt("calm", 0);
+                data.setFlag("calmAimed", false);
                 data.setInt("hold", CALM_HOLD);
                 Net.syncVisual(player);
             }
@@ -196,9 +198,30 @@ public class IceFormation implements Technique {
                 Frost.freeze(e, user);
             }
         }
-        if (!caught && wall.getType() != HitResult.Type.MISS && wall.getDirection() == Direction.UP
-                && !level.getFluidState(wall.getBlockPos()).is(FluidTags.WATER)) {
-            IceEntity.rime(level, user, wall.getLocation());
+        sweep(level, user, mouth, caught);
+    }
+
+    /** Иней на полу вдоль всего пути взгляда: при развороте между тиками промежутки тоже заполняются. */
+    private static void sweep(ServerLevel level, LivingEntity user, Vec3 mouth, boolean caught) {
+        CEData data = CEData.of(user);
+        float yaw = user.getYRot(), pitch = user.getXRot();
+        boolean aimed = data.flag("calmAimed");
+        float turn = aimed ? Mth.wrapDegrees(yaw - data.getInt("calmYaw")) : 0;
+        float tilt = aimed ? pitch - data.getInt("calmPitch") : 0;
+        data.setFlag("calmAimed", true);
+        data.setInt("calmYaw", Math.round(yaw));
+        data.setInt("calmPitch", Math.round(pitch));
+        if (caught) return;
+        int steps = Mth.clamp((int) (Math.max(Math.abs(turn), Math.abs(tilt)) / 12) + 1, 1, 8);
+        for (int i = 0; i < steps; i++) {
+            float back = i / (float) steps;
+            Vec3 dir = Vec3.directionFromRotation(pitch - tilt * back, yaw - turn * back);
+            BlockHitResult hit = level.clip(new ClipContext(mouth, mouth.add(dir.scale(CALM_RANGE)),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, user));
+            if (hit.getType() != HitResult.Type.MISS && hit.getDirection() == Direction.UP
+                    && !level.getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) {
+                IceEntity.rime(level, user, hit.getLocation());
+            }
         }
     }
 

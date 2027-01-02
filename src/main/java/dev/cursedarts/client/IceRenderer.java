@@ -65,18 +65,23 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
         }
     }
 
-    /** Куски льда разлетаются из точки и падают. */
-    private void debris(PoseStack pose, MultiBufferSource buffer, RandomSource r, float t, int count, float spread, float lift) {
-        float shrink = Math.max(0, 1 - t / 17F);
+    /** Куски льда разлетаются, падают на пол, лежат и постепенно исчезают. floor: высота пола от точки разлёта. */
+    private void debris(PoseStack pose, MultiBufferSource buffer, RandomSource r, float t, int count, float spread, float lift, float floor) {
         for (int i = 0; i < count; i++) {
             double angle = r.nextDouble() * Math.PI * 2;
             float speed = spread * (0.4F + r.nextFloat()), up = lift * (0.5F + r.nextFloat());
+            // у каждого куска своё время: все успевают сойти на нет до удаления сущности
+            float shrink = Mth.clamp((18 + r.nextFloat() * 8 - t) / 9F, 0, 1);
             float size = (0.12F + r.nextFloat() * 0.22F) * shrink;
+            float spin = r.nextFloat() * 360, tip = r.nextFloat() * 360;
+            if (size <= 0) continue;
+            float landed = (up + Mth.sqrt(up * up - 0.088F * floor)) / 0.044F; // когда кусок долетит до пола
+            float flight = Math.min(t, landed);
             pose.pushPose();
-            pose.translate(Math.cos(angle) * speed * t, Math.max(0, up * t - 0.022F * t * t), Math.sin(angle) * speed * t);
-            pose.mulPose(Axis.YP.rotationDegrees(r.nextFloat() * 360 + t * 25));
-            pose.mulPose(Axis.XP.rotationDegrees(r.nextFloat() * 360 + t * 31));
-            cube(pose, buffer, i % 2 == 0 ? Blocks.PACKED_ICE : Blocks.BLUE_ICE, 0, -size / 2, 0, size, size * 1.6F, size);
+            pose.translate(Math.cos(angle) * speed * flight, up * flight - 0.022F * flight * flight + size / 2, Math.sin(angle) * speed * flight);
+            pose.mulPose(Axis.YP.rotationDegrees(spin + flight * 25));
+            pose.mulPose(Axis.XP.rotationDegrees(tip + flight * 31));
+            cube(pose, buffer, i % 2 == 0 ? Blocks.PACKED_ICE : Blocks.BLUE_ICE, 0, -size * 0.8F, 0, size, size * 1.6F, size);
             pose.popPose();
         }
     }
@@ -94,19 +99,10 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
             pose.pushPose();
             pose.translate(pos.getX() + 0.5 - here.x, pos.getY() + 1 - here.y, pos.getZ() + 0.5 - here.z);
             if (ice.state() == IceEntity.BURST) {
-                if (r.nextInt(edge ? 1 : 3) == 0) debris(pose, buffer, r, since, edge ? 3 : 2, 0.05F, 0.38F);
+                if (r.nextInt(edge ? 1 : 3) == 0) debris(pose, buffer, r, since, edge ? 3 : 2, 0.05F, 0.3F, 0);
             } else {
-                boolean melting = ice.state() == IceEntity.MELT;
-                if (melting) { // наледь съёживается от краёв к середине
-                    float start = Math.max(0, 1 - dist / radius) * 28 + r.nextFloat() * 6;
-                    float left = Mth.clamp(1 - (since - start) / 30F, 0, 1);
-                    if (left > 0) {
-                        float w = Mth.sqrt(left);
-                        cube(pose, buffer, Blocks.ICE, 0, 0.002F, 0, w, 0.14F * left, w);
-                    }
-                }
                 if (crystal) {
-                    float up = melting ? Math.max(0, 1 - since / 26F) : Mth.clamp((ice.tickCount - tile.getValue() + partial) / 4F, 0, 1);
+                    float up = Mth.clamp((ice.tickCount - tile.getValue() + partial) / 4F, 0, 1);
                     if (up > 0) {
                         float h = (edge ? 0.55F + r.nextFloat() * 0.55F : 0.25F + r.nextFloat() * 0.25F) * up;
                         pose.translate((r.nextFloat() - 0.5F) * 0.35F, 0, (r.nextFloat() - 0.5F) * 0.35F);
@@ -130,10 +126,10 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
             switch (ice.kind()) {
                 case IceEntity.SPIKE -> {
                     pose.translate(0, 1, 0);
-                    debris(pose, buffer, r, since, 26, 0.11F, 0.3F);
+                    debris(pose, buffer, r, since, 26, 0.11F, 0.3F, -1);
                 }
-                case IceEntity.RIME -> debris(pose, buffer, r, since, (int) (ice.size() * 12) + 10, 0.07F + ice.size() * 0.04F, 0.34F);
-                default -> debris(pose, buffer, r, since, 14, 0.09F, 0.2F);
+                case IceEntity.RIME -> debris(pose, buffer, r, since, (int) (ice.size() * 12) + 10, 0.07F + ice.size() * 0.04F, 0.34F, 0);
+                default -> debris(pose, buffer, r, since, 14, 0.09F, 0.2F, -1.6F); // шип разбивается в воздухе: куски падают вниз
             }
             pose.popPose();
             return;

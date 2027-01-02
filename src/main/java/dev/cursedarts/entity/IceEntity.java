@@ -30,8 +30,9 @@ public class IceEntity extends VisualEntity {
     public static final int SHELL = 0, RIME = 1, SPIKE = 2, SHARD = 3, FIELD = 4;
     /** Состояния шипа: висит рядом, летит, воткнулся. */
     public static final int FLOATING = 0, FLYING = 1, STUCK = 2;
-    /** Лёд разлетается кусками (любой вид). MELT: вечная мерзлота тает. */
-    public static final int BURST = 3, MELT = 1;
+    /** Лёд разлетается кусками (любой вид). */
+    public static final int BURST = 3;
+    private static final int BURST_TICKS = 32; // осколки успевают упасть и растаять до удаления
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(IceEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(IceEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LINK = SynchedEntityData.defineId(IceEntity.class, EntityDataSerializers.INT);
@@ -160,15 +161,22 @@ public class IceEntity extends VisualEntity {
 
     /** Туман в пол: иней расползается, пока дуют, потом на его месте вырастают глыбы. */
     public static void rime(ServerLevel level, LivingEntity owner, Vec3 floor) {
-        List<IceEntity> near = level.getEntitiesOfClass(IceEntity.class, new AABB(floor, floor).inflate(4),
-                i -> i.kind() == RIME && i.state() == 0 && i.owner == owner);
-        IceEntity ice;
-        if (near.isEmpty()) {
+        // соседние точки сливаются в одно пятно, а дальние дают новые: можно выдохнуть дорожку или кольцо
+        IceEntity ice = null;
+        double best = Double.MAX_VALUE;
+        for (IceEntity other : level.getEntitiesOfClass(IceEntity.class, new AABB(floor, floor).inflate(4),
+                i -> i.kind() == RIME && i.state() == 0 && i.owner == owner && Math.abs(i.getY() - floor.y) < 0.6)) {
+            double d = other.position().distanceTo(floor);
+            if (d < Math.max(1.3, other.size() * 0.75) && d < best) {
+                best = d;
+                ice = other;
+            }
+        }
+        if (ice == null) {
             ice = create(level, RIME, floor, owner);
-            ice.entityData.set(SIZE, 0.6F);
+            ice.entityData.set(SIZE, 0.9F);
             level.addFreshEntity(ice);
         } else {
-            ice = near.get(0);
             ice.entityData.set(SIZE, Math.min(3.5F, ice.size() + 0.08F));
         }
         ice.lastFed = level.getGameTime();
@@ -204,7 +212,7 @@ public class IceEntity extends VisualEntity {
         ServerLevel level = (ServerLevel) level();
         stateAge++;
         if (state() == BURST && kind() != SHELL) {
-            if (stateAge >= 16) discard();
+            if (stateAge >= BURST_TICKS) discard();
             return;
         }
         switch (kind()) {
@@ -249,17 +257,12 @@ public class IceEntity extends VisualEntity {
                     }
                 }
             }
-        } else if (kind() == FIELD) {
-            if (state() == 0 && tickCount % 2 == 0) scanTiles();
-            if (state() == MELT) {
-                for (BlockPos pos : tiles.keySet()) {
-                    if (random.nextInt(60) == 0) level().addParticle(ParticleTypes.FALLING_WATER, pos.getX() + random.nextDouble(), pos.getY() + 1.15, pos.getZ() + random.nextDouble(), 0, 0, 0);
-                }
-            }
+        } else if (kind() == FIELD && state() == 0 && tickCount % 2 == 0) {
+            scanTiles();
         }
     }
 
-    /** Запоминает, где лёг лёд: по этим блокам рисуются шипы, таяние и осколки. */
+    /** Запоминает, где лёг лёд: по этим блокам рисуются шипы и осколки. */
     private void scanTiles() {
         float radius = size();
         int r = (int) Math.ceil(radius);
@@ -282,12 +285,12 @@ public class IceEntity extends VisualEntity {
         long now = level.getGameTime();
         if (state() == 0) {
             if (tickCount > 300) discard();
-            else if (now - lastFed > 40) { // через пару секунд после тумана вырастают глыбы
+            else if (now - lastFed > 12) { // чуть позже тумана вырастают глыбы
                 setState(1);
                 float r = size();
                 dust(level, position().add(0, 0.2, 0));
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_PLACE, getSoundSource(), 2.0F, 0.5F);
-                Frost.impact(level, position(), r + 0.8, 0.6F);
+                Frost.impact(level, position(), r + 0.4, r > 1.5F ? 0.6F : 0.2F);
                 if (owner != null) {
                     for (LivingEntity e : around(level, new AABB(position(), position()).inflate(r, 0.5, r).expandTowards(0, 1.5, 0))) {
                         Frost.freeze(e, owner);
@@ -352,12 +355,6 @@ public class IceEntity extends VisualEntity {
 
     private void tickField(ServerLevel level) {
         DomainStore store = DomainStore.get(level);
-        if (state() == MELT) {
-            if (stateAge == 2) thaw(level, store); // клиент рисует поверх пола тающие наледи
-            if (stateAge % 8 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.SNOW_BREAK, getSoundSource(), 0.9F, 1.4F);
-            if (stateAge >= 66) discard();
-            return;
-        }
         float radius = Math.min(maxRadius, tickCount * 0.8F);
         if (radius < maxRadius || size() != maxRadius) {
             entityData.set(SIZE, Math.max(0.1F, radius));
@@ -365,14 +362,11 @@ public class IceEntity extends VisualEntity {
         }
         if (tickCount == 1) Frost.impact(level, position(), maxRadius * 0.6, 0.9F);
         if (tickCount < 100) return;
-        if (random.nextBoolean()) { // резко раскалывается
-            for (int i = 0; i < ice.size(); i += 3) Frost.breakEffect(level, Vec3.atCenterOf(ice.get(i)).add(0, 0.6, 0), 8, 0.4);
-            thaw(level, store);
-            Frost.impact(level, position(), maxRadius, 0.8F);
-            setState(BURST);
-        } else {
-            setState(MELT);
-        }
+        // раскалывается разом
+        for (int i = 0; i < ice.size(); i += 3) Frost.breakEffect(level, Vec3.atCenterOf(ice.get(i)).add(0, 0.6, 0), 8, 0.4);
+        thaw(level, store);
+        Frost.impact(level, position(), maxRadius, 0.8F);
+        setState(BURST);
     }
 
     private void thaw(ServerLevel level, DomainStore store) {
