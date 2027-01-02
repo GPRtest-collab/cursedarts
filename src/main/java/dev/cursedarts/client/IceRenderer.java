@@ -112,7 +112,8 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
             }
             case IceEntity.SHARD -> {
                 Vec3 dir = ice.dir();
-                if (ice.state() == IceEntity.FLOATING && ice.linked() instanceof Entity owner) {
+                Entity owner = ice.state() == IceEntity.FLOATING ? ice.linked() : null;
+                if (owner != null) {
                     float ownerYaw = Mth.rotLerp(partial, owner.yRotO, owner.getYRot());
                     Vec3 at = IceEntity.hover(owner, owner.getPosition(partial), ownerYaw, ice.side(), age);
                     follow(pose, ice, at.add(0, Math.sin(age * 0.15) * 0.08, 0), partial);
