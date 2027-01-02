@@ -52,7 +52,6 @@ public class IceEntity extends VisualEntity {
     public final java.util.Map<BlockPos, Integer> tiles = new java.util.LinkedHashMap<>();
     /** Клиент: тик, с которого идёт текущее состояние. */
     public int clientStateStart;
-    private int clientState;
 
     public IceEntity(EntityType<? extends IceEntity> type, Level level) { super(type, level); }
 
@@ -72,6 +71,16 @@ public class IceEntity extends VisualEntity {
         entityData.define(SIDE, 1);
         entityData.define(SIZE, 1F);
         entityData.define(DIR, new Vector3f(0, 0, 1));
+    }
+
+    /**
+     * Отсчёт нового состояния начинается в момент прихода данных, а не в следующем тике клиента:
+     * иначе первый кадр рисовал осколки уже разлетевшимися, и они прыгали обратно.
+     */
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (STATE.equals(key) && level().isClientSide) clientStateStart = tickCount;
     }
 
     private static IceEntity create(ServerLevel level, int kind, Vec3 at, LivingEntity owner) {
@@ -233,10 +242,6 @@ public class IceEntity extends VisualEntity {
     }
 
     private void clientTick() {
-        if (clientState != state()) {
-            clientState = state();
-            clientStateStart = tickCount;
-        }
         if (kind() == RIME && state() == 0) {
             for (int i = 0; i < 2 + size() * 4; i++) {
                 double angle = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * size();

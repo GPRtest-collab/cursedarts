@@ -1,4 +1,4 @@
-# Cursed Arts (Forge 1.20.1), версия 0.12.2
+# Cursed Arts (Forge 1.20.1), версия 0.12.3
 
 Нужны Forge 47.3.0+ и **playerAnimator** (Forge, 1.20.1). Готовый jar: вкладка Actions, артефакт `cursedarts-jar`.
 

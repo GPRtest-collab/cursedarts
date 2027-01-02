@@ -86,6 +86,29 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
         }
     }
 
+    /** Глыбы инея. При раскалывании осколки летят из тех же мест, где стояли глыбы. */
+    private void rime(IceEntity ice, PoseStack pose, MultiBufferSource buffer, float since, float up, boolean broken) {
+        RandomSource r = RandomSource.create(ice.getId() * 341873L); // та же раскладка, что и у целых глыб
+        RandomSource pieces = RandomSource.create(ice.getId() * 7919L);
+        int count = Math.min(40, (int) (ice.size() * ice.size() * 3) + 4);
+        for (int i = 0; i < count; i++) {
+            double angle = r.nextDouble() * Math.PI * 2, dist = Math.sqrt(r.nextDouble()) * ice.size();
+            float h = 0.5F + r.nextFloat() * 1.1F, w = 0.3F + r.nextFloat() * 0.4F;
+            float turn = r.nextFloat() * 90, lean = (r.nextFloat() - 0.5F) * 35;
+            pose.pushPose();
+            pose.translate(Math.cos(angle) * dist, -0.1, Math.sin(angle) * dist);
+            if (broken) {
+                pose.translate(0, h / 3, 0); // из середины глыбы
+                debris(pose, buffer, pieces, since, 3, 0.045F, 0.24F, -h / 3);
+            } else {
+                pose.mulPose(Axis.YP.rotationDegrees(turn));
+                pose.mulPose(Axis.XP.rotationDegrees(lean));
+                cube(pose, buffer, i % 3 == 0 ? Blocks.BLUE_ICE : i % 3 == 1 ? Blocks.PACKED_ICE : Blocks.ICE, 0, 0, 0, w, h * up, w);
+            }
+            pose.popPose();
+        }
+    }
+
     /** Вечная мерзлота: всё стоит строго на замёрзших блоках. */
     private void field(IceEntity ice, float partial, float since, PoseStack pose, MultiBufferSource buffer) {
         Vec3 here = ice.getPosition(partial);
@@ -128,7 +151,7 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
                     pose.translate(0, 1, 0);
                     debris(pose, buffer, r, since, 26, 0.11F, 0.3F, -1);
                 }
-                case IceEntity.RIME -> debris(pose, buffer, r, since, (int) (ice.size() * 12) + 10, 0.07F + ice.size() * 0.04F, 0.34F, 0);
+                case IceEntity.RIME -> rime(ice, pose, buffer, since, 1, true);
                 default -> debris(pose, buffer, r, since, 14, 0.09F, 0.2F, -1.6F); // шип разбивается в воздухе: куски падают вниз
             }
             pose.popPose();
@@ -146,21 +169,7 @@ public final class IceRenderer extends EntityRenderer<IceEntity> {
                 }
             }
             case IceEntity.RIME -> {
-                if (ice.state() == 1) {
-                    float up = Math.min(1, since / 2F);
-                    RandomSource r = RandomSource.create(ice.getId() * 341873L);
-                    int count = Math.min(40, (int) (ice.size() * ice.size() * 3) + 4);
-                    for (int i = 0; i < count; i++) {
-                        double angle = r.nextDouble() * Math.PI * 2, dist = Math.sqrt(r.nextDouble()) * ice.size();
-                        float h = 0.5F + r.nextFloat() * 1.1F, w = 0.3F + r.nextFloat() * 0.4F;
-                        pose.pushPose();
-                        pose.translate(Math.cos(angle) * dist, -0.1, Math.sin(angle) * dist);
-                        pose.mulPose(Axis.YP.rotationDegrees(r.nextFloat() * 90));
-                        pose.mulPose(Axis.XP.rotationDegrees((r.nextFloat() - 0.5F) * 35));
-                        cube(pose, buffer, i % 3 == 0 ? Blocks.BLUE_ICE : i % 3 == 1 ? Blocks.PACKED_ICE : Blocks.ICE, 0, 0, 0, w, h * up, w);
-                        pose.popPose();
-                    }
-                }
+                if (ice.state() == 1) rime(ice, pose, buffer, since, Math.min(1, since / 2F), false);
             }
             case IceEntity.SPIKE -> {
                 float up = Math.min(1, age / 2.5F);
