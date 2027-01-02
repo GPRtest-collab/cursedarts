@@ -289,7 +289,7 @@ public class IceEntity extends VisualEntity {
     private void tickField(ServerLevel level) {
         DomainStore store = DomainStore.get(level);
         float radius = Math.min(maxRadius, tickCount * 0.8F);
-        if (radius < maxRadius || size() != maxRadius) {
+        if (!melting && (radius < maxRadius || size() != maxRadius)) { // пока тает, заново не покрываем
             entityData.set(SIZE, Math.max(0.1F, radius));
             cover(level, store, radius);
         }
